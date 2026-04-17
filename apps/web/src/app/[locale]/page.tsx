@@ -1,5 +1,4 @@
-import { useTranslations } from 'next-intl';
-import { setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 export default async function HomePage({
   params,
@@ -8,7 +7,7 @@ export default async function HomePage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = useTranslations('home');
+  const t = await getTranslations('home');
   return (
     <main className="p-8">
       <h1 className="text-3xl font-bold">{t('title')}</h1>
