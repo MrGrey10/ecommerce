@@ -1,5 +1,10 @@
 # Art Mento — E-commerce Design Spec
 
+> **SUPERSEDED IN PART (2026-08-19).** Project pivoted from 3D-printed models to jewelry.
+> The product model is replaced by `docs/catalog-data-model.md`; section 9 (AWS ECS Fargate)
+> is replaced by `docs/deployment-platform.md` (single Hetzner VPS + Docker Compose).
+> Payments, shipping, auth, and i18n sections remain valid. See `docs/README.md`.
+
 **Date:** 2026-04-10
 **Project:** Art Mento (назва тимчасова)
 **Description:** Сайт для продажу 3D друкованих та розфарбованих моделей героїв коміксів, фільмів, книг. Підтримка української та англійської мов, оплата в Україні та закордон.
@@ -9,7 +14,7 @@
 ## 1. Загальна архітектура
 
 Два окремих джерела даних:
-- **Sanity CMS** — весь контент каталогу (моделі, фото, описи). Редагується через Sanity Studio (`/studio` route).
+- **Власна CMS** — контекст `content` у NestJS API: увесь контент каталогу (моделі, фото, описи). Редагується через `/admin` у Next.js.
 - **NestJS API + PostgreSQL** — бізнес-логіка: користувачі, кошик, замовлення, оплати, доставка.
 
 ```
@@ -18,8 +23,7 @@
 CloudFront (CDN + SSL)
     ↓
 Next.js 14 (ECS Fargate)
-    ├── Sanity CMS (хмарний)        → контент каталогу
-    └── NestJS API (ECS Fargate)    → бізнес-логіка
+    └── NestJS API (ECS Fargate)    → контент каталогу + бізнес-логіка
             ├── PostgreSQL (RDS)
             ├── Redis (ElastiCache)
             └── AWS S3 (медіафайли)
@@ -32,7 +36,7 @@ Next.js 14 (ECS Fargate)
 | Шар | Технологія |
 |-----|-----------|
 | Frontend | Next.js 14 (App Router, SSR + SSG/ISR) |
-| CMS | Sanity.io (free tier → Growth при масштабуванні) |
+| CMS | власна: контекст `content` у API, редактор `/admin` у Next.js |
 | Backend API | NestJS (TypeScript) |
 | База даних | PostgreSQL (AWS RDS) |
 | Кеш / Сесії | Redis (AWS ElastiCache) |
@@ -50,7 +54,7 @@ Next.js 14 (ECS Fargate)
 
 ---
 
-## 3. Каталог та Sanity CMS
+## 3. Каталог та власна CMS
 
 ### Структура товару
 
@@ -61,7 +65,7 @@ Product {
   name: { uk: string; en: string }
   description: { uk: text; en: text }
   price: number                          // USD
-  images: Image[]                        // зберігаються через Sanity Assets / S3
+  images: Image[]                        // файли в об'єктному сховищі, метадані в content.mediaAsset
   inStock: boolean
   stockCount: number
 
@@ -83,7 +87,7 @@ Product {
 ### Рендеринг каталогу
 
 - **SSG + ISR**: популярні сторінки товарів пре-рендеряться при білді
-- При оновленні контенту в Sanity → webhook → Next.js ревалідує відповідні сторінки
+- При публікації контенту → outbox-воркер API кличе `/api/revalidate` → Next.js ревалідує теги `catalog` і `product:{slug}`
 - Нові товари підхоплюються через ISR без повного ребілду
 
 ### Каталог на фронті
@@ -91,11 +95,11 @@ Product {
 - Фільтрація: діапазон ціни
 - Сортування: новинки, популярні, ціна (зрост/спад)
 - Пагінація: курсорна (продуктивна при тисячах товарів)
-- Пошук: GROQ запити Sanity
+- Пошук: SQL-запити контексту `content` (`ILIKE` + trigram-індекс)
 
-### Sanity Studio
+### Редактор контенту
 
-Розгортається як частина Next.js проєкту на `/studio` route.
+Частина Next.js проєкту на `/admin`: список товарів, форма з табами `uk|en`, сітка варіантів, медіатека, чернетки та публікація.
 
 ---
 
@@ -251,7 +255,7 @@ PaymentsModule
 - Уніфікований трекінг
 
 ### Вага та габарити
-- Зберігаються в Sanity (поля `weight`, `dimensions`)
+- Зберігаються в контенті (поля `weight`, `dimensions`)
 - Для замовлень з кількома товарами: сумарна вага + алгоритм пакування для габаритів
 
 ### Структура NestJS
@@ -296,7 +300,7 @@ User {
 - Управління замовленнями та статусами
 - Перегляд статистики
 - Тільки для `role: admin`
-- Контент каталогу — через Sanity Studio `/studio`
+- Контент каталогу — там же, у `/admin`
 
 ---
 
@@ -313,13 +317,13 @@ User {
 
 ### Що перекладається
 - UI (кнопки, навігація, помилки, повідомлення)
-- Контент товарів із Sanity (`name.uk` / `name.en`, `description.uk` / `description.en`)
+- Контент товарів із власної CMS (`name.uk` / `name.en`, `description.uk` / `description.en`)
 - Email-повідомлення (підтвердження замовлення)
 - SEO метадані
 
 ### Що не перекладається
 - Ціни — завжди USD (UAH показується поряд як довідкова)
-- `/studio`, `/admin` — тільки англійська
+- `/admin` — тільки англійська
 
 ### Файли
 ```
