@@ -1,13 +1,14 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { parseApiEnv } from './system/config/api-env.schema';
 
 async function bootstrap() {
+  const env = parseApiEnv(process.env);
+
   const app = await NestFactory.create(AppModule);
-  app.enableCors({
-    origin: process.env.WEB_URL ?? 'http://localhost:3000',
-  });
+  app.enableCors({ origin: env.WEB_URL });
   app.setGlobalPrefix('api');
-  await app.listen(parseInt(process.env.PORT ?? '4000', 10));
+  await app.listen(env.PORT);
 }
 
-bootstrap();
+void bootstrap();
