@@ -1,7 +1,12 @@
 export type Locale = 'uk' | 'en';
-export type Currency = 'USD' | 'UAH';
+export type Currency = 'UAH' | 'USD' | 'EUR';
 
 export interface LocalizedString {
   uk: string;
   en: string;
 }
+
+export * from './content/localized-string';
+export * from './content/lexical';
+export * from './content/product';
+export * from './content/media';
