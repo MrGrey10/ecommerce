@@ -1,10 +1,68 @@
 {
   "home": {
-    "title": "Art Mento — 3D Character Models",
-    "description": "Unique 3D printed and painted models of heroes from comics, movies and books"
+    "title": "Art Mento — fine jewelry",
+    "description": "Gold 585 and 750, sterling silver 925, natural stones. Made in Kyiv."
   },
   "nav": {
-    "catalog": "Catalog",
-    "cart": "Cart"
+    "shop": "Shop",
+    "cart": "Cart",
+    "brand": "Art Mento"
+  },
+  "shop": {
+    "title": "Shop",
+    "intro": "Gold 585 and 750, sterling silver 925. Every piece carries the Ukrainian state assay mark.",
+    "count": "{count, plural, one {# piece} other {# pieces}}",
+    "from": "from",
+    "empty": "The shop is still empty. First pieces are on their way."
+  },
+  "product": {
+    "backToShop": "Shop",
+    "size": "Size",
+    "metalColor": "Metal colour",
+    "sizeHelp": "Find your size",
+    "addToCart": "Add to cart",
+    "oneClick": "Buy in one click",
+    "comingSoon": "The cart opens shortly",
+    "inStock": "In stock",
+    "lowStock": "Only {count} left",
+    "outOfStock": "Out of stock",
+    "madeToOrder": "Made to order in {days} days",
+    "checkingStock": "Checking availability",
+    "engravable": "Engraving up to {maxChars} characters",
+    "specTitle": "Specification",
+    "care": "Care",
+    "collectionStory": "About the collection"
+  },
+  "spec": {
+    "sku": "Article",
+    "metal": "Metal",
+    "metalGold": "Gold",
+    "metalSilver": "Silver",
+    "fineness": "Fineness",
+    "colorWhite": "White",
+    "colorYellow": "Yellow",
+    "colorRed": "Red",
+    "coating": "Coating",
+    "weight": "Average weight",
+    "weightExact": "Weight",
+    "dimensions": "Dimensions",
+    "stones": "Stones",
+    "carat": "Carat",
+    "certificate": "Certificate",
+    "assayMark": "State assay mark",
+    "assayMarkYes": "Yes",
+    "assayMarkNo": "No",
+    "grams": "{value} g",
+    "millimetres": "{value} mm",
+    "empty": "—"
+  },
+  "badge": {
+    "new": "New",
+    "bestseller": "Bestseller",
+    "outlet": "Outlet",
+    "priceOfWeek": "Price of the week",
+    "engravable": "Engravable",
+    "certificate": "Certificate",
+    "sale": "−{percent}%"
   }
 }

@@ -1,0 +1,81 @@
+- generic [active] [ref=f1e1]:
+  - generic [ref=f1e2]:
+    - banner [ref=f1e3]:
+      - generic [ref=f1e4]:
+        - link "Art Mento" [ref=f1e5] [cursor=pointer]:
+          - /url: /uk
+        - navigation [ref=f1e6]:
+          - link "Каталог" [ref=f1e7] [cursor=pointer]:
+            - /url: /uk/shop
+          - link "en" [ref=f1e8] [cursor=pointer]:
+            - /url: /en/shop
+    - main [ref=f1e9]:
+      - generic [ref=f1e10]:
+        - heading "Каталог" [level=1] [ref=f1e11]
+        - paragraph [ref=f1e12]: Золото 585 і 750 проби, срібло 925 проби. Кожна прикраса має державний пробірний знак.
+        - paragraph [ref=f1e13]: 6 прикрас
+      - generic [ref=f1e14]:
+        - link "Підвіска з опалом −24% Підвіска Opal Moon від1 890 ₴ Срібло · 925 Аутлет Ціна тижня" [ref=f1e15] [cursor=pointer]:
+          - /url: /uk/product/silver-opal-pendant/AM-OMP-925-WONE
+          - generic [ref=f1e16]:
+            - img "Підвіска з опалом" [ref=f1e17]
+            - generic [ref=f1e18]: −24%
+          - generic [ref=f1e20]:
+            - heading "Підвіска Opal Moon" [level=2] [ref=f1e21]
+            - paragraph [ref=f1e22]: від1 890 ₴
+          - paragraph [ref=f1e23]: Срібло · 925
+          - paragraph [ref=f1e24]:
+            - generic [ref=f1e25]: Аутлет
+            - generic [ref=f1e26]: Ціна тижня
+        - link "Срібний ланцюжок Ланцюжок Silver Rope від2 890 ₴ Срібло · 925 Хіт" [ref=f1e27] [cursor=pointer]:
+          - /url: /uk/product/silver-chain-necklace/AM-SRC-925-W45
+          - img "Срібний ланцюжок" [ref=f1e29]
+          - generic [ref=f1e30]:
+            - heading "Ланцюжок Silver Rope" [level=2] [ref=f1e31]
+            - paragraph [ref=f1e32]: від2 890 ₴
+          - paragraph [ref=f1e33]: Срібло · 925
+          - paragraph [ref=f1e34]:
+            - generic [ref=f1e35]: Хіт
+        - link "Каблучка-печатка Каблучка-печатка Monogram від129 000 ₴ Золото · 750 Гравіювання" [ref=f1e36] [cursor=pointer]:
+          - /url: /uk/product/signet-ring-750/AM-SIG-750-R18
+          - img "Каблучка-печатка" [ref=f1e38]
+          - generic [ref=f1e39]:
+            - heading "Каблучка-печатка Monogram" [level=2] [ref=f1e40]
+            - paragraph [ref=f1e41]: від129 000 ₴
+          - paragraph [ref=f1e42]: Золото · 750
+          - paragraph [ref=f1e43]:
+            - generic [ref=f1e44]: Гравіювання
+        - link "Сережки з сапфірами Сережки Sapphire Drop від74 500 ₴ Золото · 585 Новинка" [ref=f1e45] [cursor=pointer]:
+          - /url: /uk/product/sapphire-drop-earrings/AM-SDE-585-YONE
+          - img "Сережки з сапфірами" [ref=f1e47]
+          - generic [ref=f1e48]:
+            - heading "Сережки Sapphire Drop" [level=2] [ref=f1e49]
+            - paragraph [ref=f1e50]: від74 500 ₴
+          - paragraph [ref=f1e51]: Золото · 585
+          - paragraph [ref=f1e52]:
+            - generic [ref=f1e53]: Новинка
+        - link "Обручка Eternity −10% Обручка Eternity від89 900 ₴ Золото · 750 Хіт Гравіювання" [ref=f1e54] [cursor=pointer]:
+          - /url: /uk/product/eternity-band-750/AM-ETB-750-Y16
+          - generic [ref=f1e55]:
+            - img "Обручка Eternity" [ref=f1e56]
+            - generic [ref=f1e57]: −10%
+          - generic [ref=f1e59]:
+            - heading "Обручка Eternity" [level=2] [ref=f1e60]
+            - paragraph [ref=f1e61]: від89 900 ₴
+          - paragraph [ref=f1e62]: Золото · 750
+          - paragraph [ref=f1e63]:
+            - generic [ref=f1e64]: Хіт
+            - generic [ref=f1e65]: Гравіювання
+        - link "Каблучка з діамантами Каблучка The Diamond Times від52 990 ₴ Золото · 585 Новинка Сертифікат" [ref=f1e66] [cursor=pointer]:
+          - /url: /uk/product/diamond-times-ring/AM-DTR-585-W15
+          - img "Каблучка з діамантами" [ref=f1e68]
+          - generic [ref=f1e69]:
+            - heading "Каблучка The Diamond Times" [level=2] [ref=f1e70]
+            - paragraph [ref=f1e71]: від52 990 ₴
+          - paragraph [ref=f1e72]: Золото · 585
+          - paragraph [ref=f1e73]:
+            - generic [ref=f1e74]: Новинка
+            - generic [ref=f1e75]: Сертифікат
+    - contentinfo [ref=f1e76]:
+      - paragraph [ref=f1e78]: Art Mento · Київ
+  - alert [ref=f1e79]

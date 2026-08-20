@@ -5,23 +5,26 @@ import { resolve } from 'node:path';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), quiet: true });
 
+process.env.API_URL ??= process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
+
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
-const cdnBaseUrl = process.env.NEXT_PUBLIC_CDN_BASE_URL;
+const cdn = process.env.NEXT_PUBLIC_CDN_BASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_CDN_BASE_URL)
+  : undefined;
+
+const isLocalHost = (hostname?: string) =>
+  hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
 
 const nextConfig: NextConfig = {
-  env: {
-    REVALIDATE_SECRET: process.env.REVALIDATE_SECRET ?? '',
-    PREVIEW_SECRET: process.env.PREVIEW_SECRET ?? '',
-    API_URL: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api',
-  },
-  images: cdnBaseUrl
+  images: cdn
     ? {
+        dangerouslyAllowLocalIP: isLocalHost(cdn.hostname),
         remotePatterns: [
           {
-            protocol: new URL(cdnBaseUrl).protocol.replace(':', '') as 'http' | 'https',
-            hostname: new URL(cdnBaseUrl).hostname,
-            port: new URL(cdnBaseUrl).port,
+            protocol: cdn.protocol.replace(':', '') as 'http' | 'https',
+            hostname: cdn.hostname,
+            port: cdn.port,
             pathname: '/**',
           },
         ],

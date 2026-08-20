@@ -1,10 +1,68 @@
 {
   "home": {
-    "title": "Art Mento — 3D моделі персонажів",
-    "description": "Унікальні 3D друковані та розфарбовані моделі героїв коміксів, фільмів та книг"
+    "title": "Art Mento — ювелірні прикраси",
+    "description": "Золото 585 і 750 проби, срібло 925 проби, натуральні камені. Виготовляємо в Києві."
   },
   "nav": {
-    "catalog": "Каталог",
-    "cart": "Кошик"
+    "shop": "Каталог",
+    "cart": "Кошик",
+    "brand": "Art Mento"
+  },
+  "shop": {
+    "title": "Каталог",
+    "intro": "Золото 585 і 750 проби, срібло 925 проби. Кожна прикраса має державний пробірний знак.",
+    "count": "{count, plural, one {# прикраса} few {# прикраси} many {# прикрас} other {# прикраси}}",
+    "from": "від",
+    "empty": "Каталог поки порожній. Ми додаємо перші прикраси."
+  },
+  "product": {
+    "backToShop": "Каталог",
+    "size": "Розмір",
+    "metalColor": "Колір металу",
+    "sizeHelp": "Як визначити розмір",
+    "addToCart": "Додати в кошик",
+    "oneClick": "Купити в один клік",
+    "comingSoon": "Кошик буде доступний найближчим часом",
+    "inStock": "В наявності",
+    "lowStock": "Залишилось {count}",
+    "outOfStock": "Немає в наявності",
+    "madeToOrder": "Виготовимо за {days} днів",
+    "checkingStock": "Перевіряємо наявність",
+    "engravable": "Можливе гравіювання до {maxChars} символів",
+    "specTitle": "Характеристики",
+    "care": "Догляд",
+    "collectionStory": "Про колекцію"
+  },
+  "spec": {
+    "sku": "Артикул",
+    "metal": "Метал",
+    "metalGold": "Золото",
+    "metalSilver": "Срібло",
+    "fineness": "Проба",
+    "colorWhite": "Біле",
+    "colorYellow": "Жовте",
+    "colorRed": "Червоне",
+    "coating": "Покриття",
+    "weight": "Середня вага",
+    "weightExact": "Вага",
+    "dimensions": "Розміри",
+    "stones": "Камені",
+    "carat": "Карат",
+    "certificate": "Сертифікат",
+    "assayMark": "Державний пробірний знак",
+    "assayMarkYes": "Є",
+    "assayMarkNo": "Немає",
+    "grams": "{value} г",
+    "millimetres": "{value} мм",
+    "empty": "—"
+  },
+  "badge": {
+    "new": "Новинка",
+    "bestseller": "Хіт",
+    "outlet": "Аутлет",
+    "priceOfWeek": "Ціна тижня",
+    "engravable": "Гравіювання",
+    "certificate": "Сертифікат",
+    "sale": "−{percent}%"
   }
 }
