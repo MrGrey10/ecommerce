@@ -50,9 +50,27 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
+      - name: Build contracts
+        run: pnpm --filter @art-mento/shared-types build
+
+      - name: Test contracts
+        run: pnpm --filter @art-mento/shared-types test
+
       - name: Test API
         working-directory: apps/api
         run: pnpm run test
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento_test
+
+      - name: Run migrations
+        working-directory: apps/api
+        run: pnpm run migration:run
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento_test
+
+      - name: Test API e2e
+        working-directory: apps/api
+        run: pnpm run test:e2e
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento_test
 
