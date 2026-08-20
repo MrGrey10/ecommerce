@@ -105,6 +105,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento_test
 
+      - name: Test Web
+        working-directory: apps/web
+        run: pnpm run test
+
       - name: Build Web
         working-directory: apps/web
         run: pnpm run build

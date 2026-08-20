@@ -4,6 +4,7 @@ import { HealthModule } from './health/health.module';
 import { DatabaseModule } from './database/database.module';
 import { ContentModule } from './contexts/content/content.module';
 import { CatalogModule } from './contexts/catalog/catalog.module';
+import { OutboxModule } from './system/outbox/outbox.module';
 
 @Module({
   imports: [
@@ -11,6 +12,7 @@ import { CatalogModule } from './contexts/catalog/catalog.module';
     DatabaseModule,
     ContentModule,
     CatalogModule,
+    OutboxModule,
     HealthModule,
   ],
 })
