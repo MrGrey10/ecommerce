@@ -214,6 +214,31 @@ describe('publishing content', () => {
     ).toHaveLength(1);
   });
 
+  it('raises a new publish event after an edit to a live product, so the storefront is purged', async () => {
+    const draft = input();
+    const { id } = await saveDraft.execute({ input: draft });
+    await publish.execute({ productId: id });
+
+    await saveDraft.execute({
+      productId: id,
+      input: { ...draft, tags: ['bestseller'] },
+    });
+    await publish.execute({ productId: id });
+
+    expect(await outboxRows(id)).toHaveLength(2);
+  });
+
+  it('adds no event when a live product is republished with no change at all', async () => {
+    const draft = input();
+    const { id } = await saveDraft.execute({ input: draft });
+    await publish.execute({ productId: id });
+
+    await saveDraft.execute({ productId: id, input: draft });
+    await publish.execute({ productId: id });
+
+    expect(await outboxRows(id)).toHaveLength(1);
+  });
+
   it('refuses to publish a draft with no variants and leaves it a draft', async () => {
     const draft = input({ variants: [] });
     const { id } = await saveDraft.execute({ input: draft });

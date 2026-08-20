@@ -1,0 +1,90 @@
+- generic [active] [ref=f4e1]:
+  - banner [ref=f4e2]:
+    - generic [ref=f4e3]:
+      - link "Art Mento editor" [ref=f4e4] [cursor=pointer]:
+        - /url: /admin
+      - navigation [ref=f4e5]:
+        - link "Products" [ref=f4e6] [cursor=pointer]:
+          - /url: /admin
+        - link "Media" [ref=f4e7] [cursor=pointer]:
+          - /url: /admin/media
+        - link "Storefront" [ref=f4e8] [cursor=pointer]:
+          - /url: /uk/shop
+  - main [ref=f4e9]:
+    - generic [ref=f4e17]:
+      - generic [ref=f4e18]:
+        - heading "Products" [level=1] [ref=f4e19]
+        - link "New product" [ref=f4e20] [cursor=pointer]:
+          - /url: /admin/products/new
+      - generic [ref=f4e21]:
+        - textbox "Search name or slug" [ref=f4e23]
+        - generic [ref=f4e24]:
+          - button "all" [pressed] [ref=f4e25]
+          - button "draft" [ref=f4e26]
+          - button "published" [ref=f4e27]
+          - button "archived" [ref=f4e28]
+      - table [ref=f4e29]:
+        - rowgroup [ref=f4e30]:
+          - row [ref=f4e31]:
+            - columnheader "Name" [ref=f4e32]
+            - columnheader "Status" [ref=f4e33]
+            - columnheader "Variants" [ref=f4e34]
+            - columnheader "Price" [ref=f4e35]
+            - columnheader "Updated" [ref=f4e36]
+        - rowgroup [ref=f4e37]:
+          - row [ref=f4e38]:
+            - cell "Підвіска Opal Moon silver-opal-pendant" [ref=f4e39]:
+              - link "Підвіска Opal Moon" [ref=f4e40] [cursor=pointer]:
+                - /url: /admin/products/13334df6-ab23-4c8c-a45e-c9063ac96ce9
+              - generic [ref=f4e41]: silver-opal-pendant
+            - cell "published" [ref=f4e42]
+            - cell "1" [ref=f4e43]
+            - cell "1 890 ₴" [ref=f4e44]
+            - cell "2026-08-20 21:21" [ref=f4e45]
+          - row [ref=f4e46]:
+            - cell "Ланцюжок Silver Rope silver-chain-necklace" [ref=f4e47]:
+              - link "Ланцюжок Silver Rope" [ref=f4e48] [cursor=pointer]:
+                - /url: /admin/products/8965984f-81d3-4c26-9af6-3124e4540644
+              - generic [ref=f4e49]: silver-chain-necklace
+            - cell "published" [ref=f4e50]
+            - cell "4" [ref=f4e51]
+            - cell "2 890 ₴ – 3 550 ₴" [ref=f4e52]
+            - cell "2026-08-20 21:21" [ref=f4e53]
+          - row [ref=f4e54]:
+            - cell "Каблучка-печатка Monogram signet-ring-750" [ref=f4e55]:
+              - link "Каблучка-печатка Monogram" [ref=f4e56] [cursor=pointer]:
+                - /url: /admin/products/c1e7f0a0-474a-4ff1-a7db-b0d9a42b45ef
+              - generic [ref=f4e57]: signet-ring-750
+            - cell "published" [ref=f4e58]
+            - cell "8" [ref=f4e59]
+            - cell "129 000 ₴ – 133 200 ₴" [ref=f4e60]
+            - cell "2026-08-20 21:21" [ref=f4e61]
+          - row [ref=f4e62]:
+            - cell "Сережки Sapphire Drop sapphire-drop-earrings" [ref=f4e63]:
+              - link "Сережки Sapphire Drop" [ref=f4e64] [cursor=pointer]:
+                - /url: /admin/products/38fbb293-3da8-4e0d-ae40-62ffff942bd0
+              - generic [ref=f4e65]: sapphire-drop-earrings
+            - cell "published" [ref=f4e66]
+            - cell "1" [ref=f4e67]
+            - cell "74 500 ₴" [ref=f4e68]
+            - cell "2026-08-20 21:21" [ref=f4e69]
+          - row [ref=f4e70]:
+            - cell "Обручка Eternity eternity-band-750" [ref=f4e71]:
+              - link "Обручка Eternity" [ref=f4e72] [cursor=pointer]:
+                - /url: /admin/products/75ef66c6-9b5b-4211-9480-b7d401f05b82
+              - generic [ref=f4e73]: eternity-band-750
+            - cell "published" [ref=f4e74]
+            - cell "12" [ref=f4e75]
+            - cell "89 900 ₴ – 91 150 ₴" [ref=f4e76]
+            - cell "2026-08-20 21:21" [ref=f4e77]
+          - row [ref=f4e78]:
+            - cell "Каблучка The Diamond Times diamond-times-ring" [ref=f4e79]:
+              - link "Каблучка The Diamond Times" [ref=f4e80] [cursor=pointer]:
+                - /url: /admin/products/e603f9c1-b198-4af7-8627-acfe40ff9eed
+              - generic [ref=f4e81]: diamond-times-ring
+            - cell "published" [ref=f4e82]
+            - cell "8" [ref=f4e83]
+            - cell "52 990 ₴ – 53 830 ₴" [ref=f4e84]
+            - cell "2026-08-20 21:21" [ref=f4e85]
+  - button "Open Next.js Dev Tools" [ref=f4e91] [cursor=pointer]
+  - alert [ref=f4e95]

@@ -48,6 +48,7 @@ export class ProductMapper {
     entity.seo = props.seo ?? null;
     entity.relatedProductIds = props.relatedProductIds;
     entity.publishedAt = product.publishedAt ?? null;
+    entity.publishedHash = product.publishedHash;
 
     return entity;
   }
@@ -171,6 +172,7 @@ export class ProductMapper {
       id: entity.id,
       status: entity.status,
       publishedAt: entity.publishedAt,
+      publishedHash: entity.publishedHash,
       props,
     });
   }

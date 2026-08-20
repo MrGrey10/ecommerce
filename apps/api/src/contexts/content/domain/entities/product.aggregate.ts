@@ -4,6 +4,7 @@ import {
   type ProductDraftInput,
   type ProductStatus,
 } from '@art-mento/shared-types';
+import { createHash } from 'node:crypto';
 import { AggregateRoot } from '../../../../system/ddd/aggregate-root';
 import { newUuid } from '../../../../system/ddd/uuid';
 import { ContentPublishedEvent } from '../events/content-published.event';
@@ -16,8 +17,31 @@ export interface RestoreProductProps {
   id: string;
   status: ProductStatus;
   publishedAt?: Date | null;
+  publishedHash?: string | null;
   props: ProductDraftInput;
 }
+
+const stableStringify = (value: unknown): string => {
+  if (Array.isArray(value)) {
+    return `[${value.map(stableStringify).join(',')}]`;
+  }
+
+  if (value && typeof value === 'object') {
+    return `{${Object.entries(value as Record<string, unknown>)
+      .filter(([, entry]) => entry !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, entry]) => `${JSON.stringify(key)}:${stableStringify(entry)}`)
+      .join(',')}}`;
+  }
+
+  return JSON.stringify(value) ?? 'null';
+};
+
+const contentHash = (props: ProductDraftInput): string => {
+  const normalized = productDraftInputSchema.parse(props);
+
+  return createHash('sha256').update(stableStringify(normalized)).digest('hex');
+};
 
 interface ParseFailure {
   success: false;
@@ -58,7 +82,7 @@ export class Product extends AggregateRoot {
     private props: ProductDraftInput,
     private state: ProductStatus,
     private publishedAtValue: Date | null,
-    private dirty: boolean,
+    private publishedHashValue: string | null,
   ) {
     super(id);
   }
@@ -66,16 +90,23 @@ export class Product extends AggregateRoot {
   static draft(input: ProductDraftInput): Product {
     const props = parseOrThrow(productDraftInputSchema.safeParse(input));
 
-    return new Product(newUuid(), props, 'draft', null, true);
+    return new Product(newUuid(), props, 'draft', null, null);
   }
 
   static restore({
     id,
     status,
     publishedAt,
+    publishedHash,
     props,
   }: RestoreProductProps): Product {
-    return new Product(id, props, status, publishedAt ?? null, false);
+    return new Product(
+      id,
+      props,
+      status,
+      publishedAt ?? null,
+      publishedHash ?? null,
+    );
   }
 
   get status(): ProductStatus {
@@ -88,6 +119,10 @@ export class Product extends AggregateRoot {
 
   get publishedAt(): Date | undefined {
     return this.publishedAtValue ?? undefined;
+  }
+
+  get publishedHash(): string | null {
+    return this.publishedHashValue;
   }
 
   get tags(): string[] {
@@ -104,7 +139,6 @@ export class Product extends AggregateRoot {
 
   update(input: ProductDraftInput): void {
     this.props = parseOrThrow(productDraftInputSchema.safeParse(input));
-    this.dirty = true;
   }
 
   publish(): void {
@@ -123,13 +157,15 @@ export class Product extends AggregateRoot {
 
     parseOrThrow(publishProductInputSchema.safeParse(this.props));
 
-    if (this.state === 'published' && !this.dirty) {
+    const hash = contentHash(this.props);
+
+    if (this.state === 'published' && this.publishedHashValue === hash) {
       return;
     }
 
     this.state = 'published';
     this.publishedAtValue = this.publishedAtValue ?? new Date();
-    this.dirty = false;
+    this.publishedHashValue = hash;
 
     this.raise(
       new ContentPublishedEvent({
@@ -142,7 +178,6 @@ export class Product extends AggregateRoot {
 
   archive(): void {
     this.state = 'archived';
-    this.dirty = true;
   }
 
   restoreFromArchive(): void {
@@ -151,7 +186,6 @@ export class Product extends AggregateRoot {
     }
 
     this.state = 'draft';
-    this.dirty = true;
   }
 
   snapshot(): ProductDraftInput & { status: ProductStatus } {

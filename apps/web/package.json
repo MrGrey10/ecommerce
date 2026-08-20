@@ -13,11 +13,20 @@
   },
   "dependencies": {
     "@art-mento/shared-types": "workspace:*",
+    "@lexical/link": "^0.49.0",
+    "@lexical/list": "^0.49.0",
+    "@lexical/react": "^0.49.0",
+    "@lexical/rich-text": "^0.49.0",
+    "@lexical/selection": "^0.49.0",
+    "@lexical/utils": "^0.49.0",
+    "jsonwebtoken": "^9.0.3",
+    "lexical": "^0.49.0",
     "next": "16.2.3",
     "next-intl": "^4.9.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

@@ -115,6 +115,14 @@ export class ProductEntity {
   @Column({ name: 'published_at', type: 'timestamptz', nullable: true })
   publishedAt!: Date | null;
 
+  @Column({
+    name: 'published_hash',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+  })
+  publishedHash!: string | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;
 

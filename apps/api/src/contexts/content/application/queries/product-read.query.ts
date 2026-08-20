@@ -115,6 +115,57 @@ const DETAIL_SQL = `
   ) s ON TRUE
 `;
 
+interface AdminListRow {
+  id: string;
+  slug: string;
+  status: string;
+  name: LocalizedString;
+  variant_count: number;
+  from_price_uah: number | null;
+  to_price_uah: number | null;
+  updated_at: Date;
+  published_at: Date | null;
+}
+
+interface RevisionRow {
+  id: string;
+  created_at: Date;
+  snapshot: Record<string, unknown> & { tags?: string[]; status?: string };
+}
+
+const ADMIN_LIST_SQL = `
+  SELECT p.id, p.slug, p.status, p.name, p.updated_at, p.published_at,
+         COALESCE(v.variant_count, 0)::int AS variant_count,
+         v.from_price_uah,
+         v.to_price_uah
+  FROM content.product p
+  LEFT JOIN LATERAL (
+    SELECT count(*) AS variant_count,
+           min(price_uah)::int AS from_price_uah,
+           max(price_uah)::int AS to_price_uah
+    FROM content.product_variant v WHERE v.product_id = p.id
+  ) v ON TRUE
+`;
+
+export interface AdminProductListItem {
+  id: string;
+  slug: string;
+  status: string;
+  name: LocalizedString;
+  variantCount: number;
+  fromPriceUah: number | null;
+  toPriceUah: number | null;
+  updatedAt: Date;
+  publishedAt: Date | null;
+}
+
+export interface AdminRevision {
+  id: string;
+  createdAt: Date;
+  status?: string;
+  tags: string[];
+}
+
 @Injectable()
 export class ProductReadQuery {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
@@ -158,6 +209,61 @@ export class ProductReadQuery {
     }
 
     return this.toDetail(rows[0]);
+  }
+
+  async listForAdmin(filter: {
+    status?: string;
+    search?: string;
+  }): Promise<AdminProductListItem[]> {
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    if (filter.status) {
+      params.push(filter.status);
+      conditions.push(`p.status = $${params.length}`);
+    }
+
+    if (filter.search) {
+      params.push(`%${filter.search.toLowerCase()}%`);
+      conditions.push(
+        `(lower(p.slug) LIKE $${params.length} OR lower(p.name->>'uk') LIKE $${params.length} OR lower(p.name->>'en') LIKE $${params.length})`,
+      );
+    }
+
+    const where =
+      conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : '';
+    const rows = await this.dataSource.query<AdminListRow[]>(
+      `${ADMIN_LIST_SQL}${where} ORDER BY p.updated_at DESC LIMIT 200`,
+      params,
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      status: row.status,
+      name: row.name,
+      variantCount: row.variant_count,
+      fromPriceUah:
+        row.from_price_uah === null ? null : Number(row.from_price_uah),
+      toPriceUah: row.to_price_uah === null ? null : Number(row.to_price_uah),
+      updatedAt: row.updated_at,
+      publishedAt: row.published_at,
+    }));
+  }
+
+  async listRevisions(productId: string): Promise<AdminRevision[]> {
+    const rows = await this.dataSource.query<RevisionRow[]>(
+      `SELECT id, created_at, snapshot FROM content.product_revision
+       WHERE product_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50`,
+      [productId],
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      createdAt: row.created_at,
+      status: row.snapshot.status,
+      tags: row.snapshot.tags ?? [],
+    }));
   }
 
   async findAnyById(id: string): Promise<Record<string, unknown>> {

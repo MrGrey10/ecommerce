@@ -16,7 +16,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: artmento_test
+          POSTGRES_DB: artmento
         ports:
           - 5432:5432
         options: >-
@@ -74,19 +74,19 @@ jobs:
         working-directory: apps/api
         run: pnpm run test
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento_test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento
 
       - name: Run migrations
         working-directory: apps/api
         run: pnpm run migration:run
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento_test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento
 
       - name: Test API e2e
         working-directory: apps/api
         run: pnpm run test:e2e
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento_test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento
           REDIS_URL: redis://localhost:6380
           WEB_URL: http://localhost:3000
           NEXTAUTH_SECRET: 0123456789abcdef0123456789abcdef
@@ -103,7 +103,7 @@ jobs:
         working-directory: apps/api
         run: pnpm run build
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento_test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento
 
       - name: Test Web
         working-directory: apps/web

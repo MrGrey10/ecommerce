@@ -1,10 +1,12 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -12,9 +14,11 @@ import {
   type ProductDraftInput,
 } from '@art-mento/shared-types';
 import { AdminGuard } from '../../../system/auth/admin.guard';
+import { TokenService } from '../../../system/auth/token.service';
 import { ZodBodyPipe } from '../../../system/http/zod-body.pipe';
 import { PublishProductHandler } from '../application/commands/publish-product.handler';
 import { SaveDraftHandler } from '../application/commands/save-draft.handler';
+import { ProductReadQuery } from '../application/queries/product-read.query';
 
 const draftPipe = new ZodBodyPipe(productDraftInputSchema);
 
@@ -24,7 +28,24 @@ export class AdminContentController {
   constructor(
     private readonly saveDraft: SaveDraftHandler,
     private readonly publishProduct: PublishProductHandler,
+    private readonly products: ProductReadQuery,
+    private readonly tokens: TokenService,
   ) {}
+
+  @Get()
+  list(@Query('status') status?: string, @Query('search') search?: string) {
+    return this.products.listForAdmin({ status, search });
+  }
+
+  @Get(':id')
+  byId(@Param('id') id: string) {
+    return this.products.findAnyById(id);
+  }
+
+  @Get(':id/revisions')
+  revisions(@Param('id') id: string) {
+    return this.products.listRevisions(id);
+  }
 
   @Post()
   create(@Body(draftPipe) input: ProductDraftInput) {
@@ -40,5 +61,10 @@ export class AdminContentController {
   @HttpCode(200)
   publish(@Param('id') id: string) {
     return this.publishProduct.execute({ productId: id });
+  }
+
+  @Post(':id/preview-token')
+  previewToken(@Param('id') id: string) {
+    return { token: this.tokens.signPreviewToken(id), expiresInSeconds: 600 };
   }
 }
