@@ -1,0 +1,40 @@
+import {
+  Controller,
+  Get,
+  Param,
+  Query,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { ProductListItem } from '@art-mento/shared-types';
+import { TokenService } from '../../../system/auth/token.service';
+import { ProductReadQuery } from '../application/queries/product-read.query';
+
+@Controller('content')
+export class ContentController {
+  constructor(
+    private readonly products: ProductReadQuery,
+    private readonly tokens: TokenService,
+  ) {}
+
+  @Get('products')
+  list(): Promise<ProductListItem[]> {
+    return this.products.listPublished();
+  }
+
+  @Get('products/:slug')
+  bySlug(@Param('slug') slug: string): Promise<Record<string, unknown>> {
+    return this.products.findPublishedBySlug(slug);
+  }
+
+  @Get('preview/products/:id')
+  preview(
+    @Param('id') id: string,
+    @Query('token') token?: string,
+  ): Promise<Record<string, unknown>> {
+    if (!token || !this.tokens.verifyPreviewToken(token, id)) {
+      throw new UnauthorizedException('a valid preview token is required');
+    }
+
+    return this.products.findAnyById(id);
+  }
+}

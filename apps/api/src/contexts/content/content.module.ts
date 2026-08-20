@@ -9,6 +9,12 @@ import { ProductImageEntity } from './infrastructure/db/product-image.entity';
 import { ProductRevisionEntity } from './infrastructure/db/product-revision.entity';
 import { MediaAssetEntity } from './infrastructure/db/media-asset.entity';
 import { CollectionEntity } from './infrastructure/db/collection.entity';
+import { AuthModule } from '../../system/auth/auth.module';
+import { ContentController } from './api/content.controller';
+import { AdminContentController } from './api/admin-content.controller';
+import { AdminMediaController } from './api/admin-media.controller';
+import { ProductReadQuery } from './application/queries/product-read.query';
+import { ContentPublicApi } from './public-api';
 import { SaveDraftHandler } from './application/commands/save-draft.handler';
 import { PublishProductHandler } from './application/commands/publish-product.handler';
 import { RequestUploadHandler } from './application/commands/request-upload.handler';
@@ -28,6 +34,12 @@ import { S3MediaStorage } from './infrastructure/adapters/r2/s3-media-storage.ad
       CollectionEntity,
     ]),
     InventoryModule,
+    AuthModule,
+  ],
+  controllers: [
+    ContentController,
+    AdminContentController,
+    AdminMediaController,
   ],
   providers: [
     {
@@ -45,12 +57,16 @@ import { S3MediaStorage } from './infrastructure/adapters/r2/s3-media-storage.ad
           publicBaseUrl: config.get<string>('NEXT_PUBLIC_CDN_BASE_URL'),
         }),
     },
+    ProductReadQuery,
+    ContentPublicApi,
     SaveDraftHandler,
     PublishProductHandler,
     RequestUploadHandler,
     RegisterAssetHandler,
   ],
   exports: [
+    ProductReadQuery,
+    ContentPublicApi,
     SaveDraftHandler,
     PublishProductHandler,
     RequestUploadHandler,

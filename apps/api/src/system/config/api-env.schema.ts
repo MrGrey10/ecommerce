@@ -25,6 +25,7 @@ export const apiEnvSchema = z.object({
       'REDIS_URL must be a redis:// url',
     ),
 
+  NEXTAUTH_SECRET: secret('NEXTAUTH_SECRET'),
   REVALIDATE_SECRET: secret('REVALIDATE_SECRET'),
   PREVIEW_SECRET: secret('PREVIEW_SECRET'),
 

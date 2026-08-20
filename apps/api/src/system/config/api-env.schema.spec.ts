@@ -6,6 +6,7 @@ const validEnv = {
   WEB_URL: 'http://localhost:3000',
   DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/artmento',
   REDIS_URL: 'redis://localhost:6380',
+  NEXTAUTH_SECRET: 'n'.repeat(32),
   REVALIDATE_SECRET: 'a'.repeat(32),
   PREVIEW_SECRET: 'b'.repeat(32),
   R2_ACCOUNT_ID: 'local',

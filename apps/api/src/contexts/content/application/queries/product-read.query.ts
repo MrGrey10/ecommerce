@@ -1,0 +1,209 @@
+import { Injectable } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
+import type { LocalizedString, ProductListItem } from '@art-mento/shared-types';
+import { ProductNotFoundError } from '../../domain/errors/product-not-found.error';
+
+interface ListRow {
+  id: string;
+  slug: string;
+  name: LocalizedString;
+  type: ProductListItem['type'];
+  metal: ProductListItem['metal'];
+  fineness: ProductListItem['fineness'];
+  tags: string[];
+  from_price_uah: number;
+  compare_at_from_price_uah: number | null;
+  default_sku: string;
+  card_asset_id: string | null;
+  card_key: string | null;
+  card_lqip: string | null;
+  card_alt: LocalizedString | null;
+}
+
+interface DetailRow {
+  id: string;
+  slug: string;
+  status: string;
+  name: LocalizedString;
+  description: unknown;
+  about_collection: unknown;
+  care_notes: unknown;
+  type: string;
+  subtype: string | null;
+  collection_id: string | null;
+  gender: string | null;
+  metal: string;
+  metal_colors: string[];
+  fineness: string;
+  coating: string | null;
+  has_assay_mark: boolean;
+  average_weight_grams: string;
+  dimensions_mm: unknown;
+  shipping_weight_grams: string;
+  engraving: unknown;
+  made_to_order_days: number | null;
+  tags: string[];
+  seo: unknown;
+  related_product_ids: string[];
+  published_at: Date | null;
+  updated_at: Date;
+  variants: unknown[];
+  images: unknown[];
+  stones: unknown[];
+}
+
+const LIST_SQL = `
+  SELECT p.id, p.slug, p.name, p.type, p.metal, p.fineness, p.tags,
+         cheapest.price_uah AS from_price_uah,
+         cheapest.compare_at_price_uah AS compare_at_from_price_uah,
+         cheapest.sku AS default_sku,
+         card.asset_id AS card_asset_id,
+         asset.key AS card_key,
+         asset.lqip AS card_lqip,
+         card.alt AS card_alt
+  FROM content.product p
+  JOIN LATERAL (
+    SELECT v.sku, v.price_uah, v.compare_at_price_uah
+    FROM content.product_variant v
+    WHERE v.product_id = p.id
+    ORDER BY v.price_uah ASC, v.order ASC
+    LIMIT 1
+  ) cheapest ON TRUE
+  LEFT JOIN LATERAL (
+    SELECT i.asset_id, i.alt
+    FROM content.product_image i
+    WHERE i.product_id = p.id
+    ORDER BY i.order ASC
+    LIMIT 1
+  ) card ON TRUE
+  LEFT JOIN content.media_asset asset ON asset.id = card.asset_id
+  WHERE p.status = 'published'
+  ORDER BY p.published_at DESC NULLS LAST
+`;
+
+const DETAIL_SQL = `
+  SELECT p.*,
+         COALESCE(v.variants, '[]'::json) AS variants,
+         COALESCE(i.images, '[]'::json) AS images,
+         COALESCE(s.stones, '[]'::json) AS stones
+  FROM content.product p
+  LEFT JOIN LATERAL (
+    SELECT json_agg(json_build_object(
+      'sku', v.sku, 'metalColor', v.metal_color, 'size', v.size,
+      'caratTotal', v.carat_total::float, 'priceUah', v.price_uah,
+      'compareAtPriceUah', v.compare_at_price_uah, 'weightGrams', v.weight_grams::float,
+      'order', v.order
+    ) ORDER BY v.order ASC) AS variants
+    FROM content.product_variant v WHERE v.product_id = p.id
+  ) v ON TRUE
+  LEFT JOIN LATERAL (
+    SELECT json_agg(json_build_object(
+      'assetId', i.asset_id, 'alt', i.alt, 'focal', i.focal, 'order', i.order,
+      'key', a.key, 'lqip', a.lqip, 'width', a.width, 'height', a.height
+    ) ORDER BY i.order ASC) AS images
+    FROM content.product_image i
+    JOIN content.media_asset a ON a.id = i.asset_id
+    WHERE i.product_id = p.id
+  ) i ON TRUE
+  LEFT JOIN LATERAL (
+    SELECT json_agg(json_build_object(
+      'kind', s.kind, 'color', s.color, 'caratTotal', s.carat_total::float,
+      'count', s.count, 'cut', s.cut, 'origin', s.origin, 'certificate', s.certificate
+    ) ORDER BY s.order ASC) AS stones
+    FROM content.product_stone s WHERE s.product_id = p.id
+  ) s ON TRUE
+`;
+
+@Injectable()
+export class ProductReadQuery {
+  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+  async listPublished(): Promise<ProductListItem[]> {
+    const rows = await this.dataSource.query<ListRow[]>(LIST_SQL);
+
+    return rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      type: row.type,
+      metal: row.metal,
+      fineness: row.fineness,
+      fromPriceUah: Number(row.from_price_uah),
+      compareAtFromPriceUah: row.compare_at_from_price_uah
+        ? Number(row.compare_at_from_price_uah)
+        : undefined,
+      tags: row.tags,
+      defaultSku: row.default_sku,
+      card:
+        row.card_asset_id && row.card_key
+          ? {
+              assetId: row.card_asset_id,
+              key: row.card_key,
+              lqip: row.card_lqip ?? undefined,
+              alt: row.card_alt ?? { uk: '', en: '' },
+            }
+          : null,
+    }));
+  }
+
+  async findPublishedBySlug(slug: string): Promise<Record<string, unknown>> {
+    const rows = await this.dataSource.query<DetailRow[]>(
+      `${DETAIL_SQL} WHERE p.slug = $1 AND p.status = 'published'`,
+      [slug],
+    );
+
+    if (rows.length === 0) {
+      throw new ProductNotFoundError(slug);
+    }
+
+    return this.toDetail(rows[0]);
+  }
+
+  async findAnyById(id: string): Promise<Record<string, unknown>> {
+    const rows = await this.dataSource.query<DetailRow[]>(
+      `${DETAIL_SQL} WHERE p.id = $1`,
+      [id],
+    );
+
+    if (rows.length === 0) {
+      throw new ProductNotFoundError(id);
+    }
+
+    return this.toDetail(rows[0]);
+  }
+
+  private toDetail(row: DetailRow): Record<string, unknown> {
+    return {
+      id: row.id,
+      slug: row.slug,
+      status: row.status,
+      name: row.name,
+      description: row.description,
+      aboutCollection: row.about_collection,
+      careNotes: row.care_notes,
+      type: row.type,
+      subtype: row.subtype,
+      collectionId: row.collection_id,
+      gender: row.gender,
+      metal: row.metal,
+      metalColors: row.metal_colors,
+      fineness: row.fineness,
+      coating: row.coating,
+      hasAssayMark: row.has_assay_mark,
+      averageWeightGrams: Number(row.average_weight_grams),
+      dimensionsMm: row.dimensions_mm,
+      shippingWeightGrams: Number(row.shipping_weight_grams),
+      engraving: row.engraving,
+      madeToOrderDays: row.made_to_order_days,
+      tags: row.tags,
+      seo: row.seo,
+      relatedProductIds: row.related_product_ids,
+      publishedAt: row.published_at,
+      updatedAt: row.updated_at,
+      variants: row.variants,
+      images: row.images,
+      stones: row.stones,
+    };
+  }
+}

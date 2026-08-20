@@ -35,6 +35,20 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+      minio:
+        image: bitnami/minio:latest
+        env:
+          MINIO_ROOT_USER: artmento
+          MINIO_ROOT_PASSWORD: artmento-secret
+          MINIO_DEFAULT_BUCKETS: artmento-media:download
+        ports:
+          - 9000:9000
+        options: >-
+          --health-cmd "mc ready local"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v4
 
@@ -73,6 +87,17 @@ jobs:
         run: pnpm run test:e2e
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/artmento_test
+          REDIS_URL: redis://localhost:6380
+          WEB_URL: http://localhost:3000
+          NEXTAUTH_SECRET: 0123456789abcdef0123456789abcdef
+          REVALIDATE_SECRET: 0123456789abcdef0123456789abcdef
+          PREVIEW_SECRET: fedcba9876543210fedcba9876543210
+          R2_ACCOUNT_ID: local
+          R2_BUCKET_MEDIA: artmento-media
+          R2_MEDIA_ACCESS_KEY_ID: artmento
+          R2_MEDIA_SECRET_ACCESS_KEY: artmento-secret
+          R2_ENDPOINT: http://localhost:9000
+          NEXT_PUBLIC_CDN_BASE_URL: http://localhost:9000/artmento-media
 
       - name: Build API
         working-directory: apps/api
