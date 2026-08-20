@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { InventoryModule } from '../inventory/inventory.module';
 import { ProductEntity } from './infrastructure/db/product.entity';
@@ -10,6 +11,10 @@ import { MediaAssetEntity } from './infrastructure/db/media-asset.entity';
 import { CollectionEntity } from './infrastructure/db/collection.entity';
 import { SaveDraftHandler } from './application/commands/save-draft.handler';
 import { PublishProductHandler } from './application/commands/publish-product.handler';
+import { RequestUploadHandler } from './application/commands/request-upload.handler';
+import { RegisterAssetHandler } from './application/commands/register-asset.handler';
+import { MEDIA_STORAGE } from './domain/ports/media-storage.port';
+import { S3MediaStorage } from './infrastructure/adapters/r2/s3-media-storage.adapter';
 
 @Module({
   imports: [
@@ -24,7 +29,33 @@ import { PublishProductHandler } from './application/commands/publish-product.ha
     ]),
     InventoryModule,
   ],
-  providers: [SaveDraftHandler, PublishProductHandler],
-  exports: [SaveDraftHandler, PublishProductHandler],
+  providers: [
+    {
+      provide: MEDIA_STORAGE,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        new S3MediaStorage({
+          bucket: config.getOrThrow<string>('R2_BUCKET_MEDIA'),
+          accountId: config.getOrThrow<string>('R2_ACCOUNT_ID'),
+          accessKeyId: config.getOrThrow<string>('R2_MEDIA_ACCESS_KEY_ID'),
+          secretAccessKey: config.getOrThrow<string>(
+            'R2_MEDIA_SECRET_ACCESS_KEY',
+          ),
+          endpoint: config.get<string>('R2_ENDPOINT'),
+          publicBaseUrl: config.get<string>('NEXT_PUBLIC_CDN_BASE_URL'),
+        }),
+    },
+    SaveDraftHandler,
+    PublishProductHandler,
+    RequestUploadHandler,
+    RegisterAssetHandler,
+  ],
+  exports: [
+    SaveDraftHandler,
+    PublishProductHandler,
+    RequestUploadHandler,
+    RegisterAssetHandler,
+    MEDIA_STORAGE,
+  ],
 })
 export class ContentModule {}
