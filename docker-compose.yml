@@ -44,7 +44,6 @@ services:
       timeout: 5s
       retries: 10
 
-  # one-shot: create the media bucket and make objects public-read, like the R2 CDN origin
   minio-init:
     image: minio/mc:latest
     depends_on:

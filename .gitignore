@@ -6,7 +6,6 @@ dist/
 *.tsbuildinfo
 .turbo/
 
-# local tooling output
 .playwright-mcp/
 *.png
 !apps/web/public/**/*.png
