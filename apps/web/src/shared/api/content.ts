@@ -68,6 +68,25 @@ export const getDraftProduct = (id: string, token: string): Promise<ProductDetai
     { cache: 'no-store' },
   );
 
+export const getPreviewProduct = async (): Promise<ProductDetail | null> => {
+  const { cookies, draftMode } = await import('next/headers');
+  const draft = await draftMode();
+
+  if (!draft.isEnabled) {
+    return null;
+  }
+
+  const { decodePreviewTarget, PREVIEW_COOKIE } = await import('@/shared/admin/preview');
+  const store = await cookies();
+  const target = decodePreviewTarget(store.get(PREVIEW_COOKIE)?.value);
+
+  if (!target) {
+    return null;
+  }
+
+  return getDraftProduct(target.id, target.token);
+};
+
 export const getAvailability = async (skus: string[]): Promise<Availability[]> => {
   if (skus.length === 0) {
     return [];

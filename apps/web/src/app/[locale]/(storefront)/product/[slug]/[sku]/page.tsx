@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
 import { asLocale } from '@/shared/lib/locale';
-import { getProduct, listProducts } from '@/shared/api/content';
+import { getPreviewProduct, getProduct, listProducts } from '@/shared/api/content';
 import { pickLocalized } from '@/shared/lib/localized';
 import { discountPercent, formatUah } from '@/shared/lib/money';
 import { breadcrumbJsonLd, productJsonLd } from '@/shared/lib/jsonld';
@@ -13,6 +13,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Gallery } from '@/features/product/ui/gallery';
 import { SpecTable } from '@/features/product/ui/spec-table';
 import { VariantPicker } from '@/features/product/ui/variant-picker';
+import { PreviewBar } from '@/features/product/ui/preview-bar';
 
 export const revalidate = 3600;
 
@@ -29,10 +30,18 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { locale: rawLocale, slug, sku } = await params;
   const locale = asLocale(rawLocale);
-  const product = await getProduct(slug);
+  const draft = await getPreviewProduct();
+  const product = draft ?? (await getProduct(slug));
 
   if (!product) {
     return {};
+  }
+
+  if (draft) {
+    return {
+      title: pickLocalized(product.name, locale),
+      robots: { index: false, follow: false },
+    };
   }
 
   const name = pickLocalized(product.name, locale);
@@ -57,13 +66,16 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
   const locale = asLocale(rawLocale);
   setRequestLocale(locale);
 
-  const product = await getProduct(slug);
+  const draft = await getPreviewProduct();
+  const product = draft ?? (await getProduct(slug));
 
   if (!product) {
     notFound();
   }
 
-  const variant = product.variants.find((candidate) => candidate.sku === sku);
+  const variant =
+    product.variants.find((candidate) => candidate.sku === sku) ??
+    (draft ? product.variants[0] : undefined);
 
   if (!variant) {
     notFound();
@@ -78,7 +90,11 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
   const aboutCollection = product.aboutCollection?.[locale];
 
   return (
-    <main className="mx-auto max-w-[1280px] px-6 py-10">
+    <>
+      {draft ? (
+        <PreviewBar returnTo={`/${locale}/product/${slug}/${sku}`} status={draft.status} />
+      ) : null}
+      <main className="mx-auto max-w-[1280px] px-6 py-10">
       <nav className="type-micro text-ink-600">
         <Link href={`/${locale}/shop`} className="hover:text-gold-500">
           {t('product.backToShop')}
@@ -167,6 +183,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
           ),
         }}
       />
-    </main>
+      </main>
+    </>
   );
 }
