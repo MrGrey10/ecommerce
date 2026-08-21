@@ -7,4 +7,8 @@ export interface ProductRepository {
   listPublishedSlugs(): Promise<string[]>;
 }
 
-export const PRODUCT_REPOSITORY = Symbol('PRODUCT_REPOSITORY');
+export interface ProductRepositoryFactory<TScope = unknown> {
+  forScope(scope: TScope): ProductRepository;
+}
+
+export const PRODUCT_REPOSITORIES = Symbol('PRODUCT_REPOSITORIES');

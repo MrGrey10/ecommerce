@@ -1,6 +1,7 @@
 import type { ProductDraftInput } from '@art-mento/shared-types';
 import appDataSource from '../src/database/data-source';
 import { SaveDraftHandler } from '../src/contexts/content/application/commands/save-draft.handler';
+import { TypeOrmProductRepositoryFactory } from '../src/contexts/content/infrastructure/db/product-repository.factory';
 import { PublishProductHandler } from '../src/contexts/content/application/commands/publish-product.handler';
 import { InventoryPublicApi } from '../src/contexts/inventory/public-api';
 import { MediaAssetEntity } from '../src/contexts/content/infrastructure/db/media-asset.entity';
@@ -11,6 +12,7 @@ describe('publishing content', () => {
   let saveDraft: SaveDraftHandler;
   let publish: PublishProductHandler;
   let inventory: InventoryPublicApi;
+  const repositories = new TypeOrmProductRepositoryFactory();
 
   const uniqueSuffix = () => Math.random().toString(36).slice(2, 8);
   const sku = () => `AM-${uniqueSuffix().toUpperCase()}`;
@@ -66,8 +68,8 @@ describe('publishing content', () => {
 
   beforeAll(async () => {
     await appDataSource.initialize();
-    saveDraft = new SaveDraftHandler(appDataSource);
-    publish = new PublishProductHandler(appDataSource);
+    saveDraft = new SaveDraftHandler(appDataSource, repositories);
+    publish = new PublishProductHandler(appDataSource, repositories);
     inventory = new InventoryPublicApi(appDataSource.manager);
 
     const asset = await appDataSource.getRepository(MediaAssetEntity).save({
@@ -354,15 +356,27 @@ describe('publishing content', () => {
   it('persists nothing when the transaction fails after the stock items are created', async () => {
     const draft = input();
     const { id } = await saveDraft.execute({ input: draft });
+    const failing = new PublishProductHandler(appDataSource, {
+      forScope: (manager) => {
+        const repository = repositories.forScope(manager);
 
-    await expect(
-      publish.execute({
-        productId: id,
-        onBeforeCommit: () => {
-          throw new Error('disk caught fire');
-        },
-      }),
-    ).rejects.toThrow('disk caught fire');
+        return {
+          ...repository,
+          findById: (productId: string) => repository.findById(productId),
+          save: async (product) => {
+            await repository.save(product);
+
+            throw new Error('disk caught fire');
+          },
+          findBySlug: (slug: string) => repository.findBySlug(slug),
+          listPublishedSlugs: () => repository.listPublishedSlugs(),
+        };
+      },
+    });
+
+    await expect(failing.execute({ productId: id })).rejects.toThrow(
+      'disk caught fire',
+    );
 
     const [row] = await query<{ status: string }>(
       'SELECT status FROM content.product WHERE id = $1',

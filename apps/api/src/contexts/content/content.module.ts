@@ -20,6 +20,8 @@ import { PublishProductHandler } from './application/commands/publish-product.ha
 import { RequestUploadHandler } from './application/commands/request-upload.handler';
 import { RegisterAssetHandler } from './application/commands/register-asset.handler';
 import { MEDIA_STORAGE } from './domain/ports/media-storage.port';
+import { PRODUCT_REPOSITORIES } from './domain/repositories/product.repository';
+import { TypeOrmProductRepositoryFactory } from './infrastructure/db/product-repository.factory';
 import { S3MediaStorage } from './infrastructure/adapters/r2/s3-media-storage.adapter';
 
 @Module({
@@ -56,6 +58,10 @@ import { S3MediaStorage } from './infrastructure/adapters/r2/s3-media-storage.ad
           endpoint: config.get<string>('R2_ENDPOINT'),
           publicBaseUrl: config.get<string>('NEXT_PUBLIC_CDN_BASE_URL'),
         }),
+    },
+    {
+      provide: PRODUCT_REPOSITORIES,
+      useClass: TypeOrmProductRepositoryFactory,
     },
     ProductReadQuery,
     ContentPublicApi,

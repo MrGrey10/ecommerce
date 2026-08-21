@@ -1,10 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import type { ProductDraftInput } from '@art-mento/shared-types';
 import { Product } from '../../domain/entities/product.aggregate';
 import { ProductNotFoundError } from '../../domain/errors/product-not-found.error';
-import { TypeOrmProductRepository } from '../../infrastructure/db/product.repository';
+import {
+  PRODUCT_REPOSITORIES,
+  type ProductRepositoryFactory,
+} from '../../domain/repositories/product.repository';
 import { InventoryPublicApi } from '../../../inventory/public-api';
 
 export interface SaveDraftCommand {
@@ -20,14 +23,18 @@ export interface SaveDraftResult {
 
 @Injectable()
 export class SaveDraftHandler {
-  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly dataSource: DataSource,
+    @Inject(PRODUCT_REPOSITORIES)
+    private readonly repositories: ProductRepositoryFactory<EntityManager>,
+  ) {}
 
   async execute({
     productId,
     input,
   }: SaveDraftCommand): Promise<SaveDraftResult> {
     return this.dataSource.transaction(async (manager) => {
-      const repository = new TypeOrmProductRepository(manager);
+      const repository = this.repositories.forScope(manager);
 
       if (!productId) {
         const created = Product.draft(input);
