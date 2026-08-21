@@ -1,22 +1,61 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_COOKIE } from '@/shared/admin/session';
 
-const post = async (body: unknown) => {
+const post = async (body: unknown, ip = '1.2.3.4') => {
   const { POST } = await import('./route');
 
   return POST(
     new Request('http://localhost:3000/api/admin/sign-in', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify(body),
     }),
   );
 };
 
 describe('POST /api/admin/sign-in', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules();
     process.env.NEXTAUTH_SECRET = 's'.repeat(32);
     process.env.ADMIN_PASSWORD = 'correct-horse-battery';
+  });
+
+  it('locks a caller out after repeated wrong passwords', async () => {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect((await post({ password: 'wrong' }, '9.9.9.9')).status).toBe(401);
+    }
+
+    const locked = await post({ password: 'wrong' }, '9.9.9.9');
+
+    expect(locked.status).toBe(429);
+    expect(Number(locked.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(
+      ((await locked.json()) as { error: { code: string } }).error.code,
+    ).toBe('RATE_LIMITED');
+  });
+
+  it('refuses the right password too while a caller is locked out', async () => {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await post({ password: 'wrong' }, '8.8.8.8');
+    }
+
+    expect((await post({ password: 'correct-horse-battery' }, '8.8.8.8')).status).toBe(429);
+  });
+
+  it('keeps the failures of one caller away from another', async () => {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await post({ password: 'wrong' }, '7.7.7.7');
+    }
+
+    expect((await post({ password: 'correct-horse-battery' }, '6.6.6.6')).status).toBe(204);
+  });
+
+  it('names the 401 as unauthorized, not forbidden', async () => {
+    const response = await post({ password: 'wrong' }, '4.4.4.4');
+
+    expect(
+      ((await response.json()) as { error: { code: string } }).error.code,
+    ).toBe('UNAUTHORIZED');
   });
 
   it('sets a session cookie for the right password', async () => {

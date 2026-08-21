@@ -1,12 +1,23 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { AttemptLimit } from '@/shared/admin/attempt-limit';
 import { createSessionCookie } from '@/shared/admin/session';
 
-const matches = (presented: string, expected: string): boolean => {
-  const a = Buffer.from(presented);
-  const b = Buffer.from(expected);
+const MAX_ATTEMPTS = 5;
+const WINDOW_SECONDS = 60 * 15;
 
-  return a.length === b.length && timingSafeEqual(a, b);
-};
+const attempts = new AttemptLimit({
+  maxAttempts: MAX_ATTEMPTS,
+  windowSeconds: WINDOW_SECONDS,
+});
+
+const digest = (value: string): Buffer =>
+  createHash('sha256').update(value, 'utf8').digest();
+
+const matches = (presented: string, expected: string): boolean =>
+  timingSafeEqual(digest(presented), digest(expected));
+
+const callerOf = (request: Request): string =>
+  request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown';
 
 export async function POST(request: Request): Promise<Response> {
   const expected = process.env.ADMIN_PASSWORD;
@@ -18,15 +29,39 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
+  const caller = callerOf(request);
+  const verdict = attempts.check(caller);
+
+  if (!verdict.allowed) {
+    return Response.json(
+      {
+        error: {
+          code: 'RATE_LIMITED',
+          message: 'too many attempts, try again later',
+        },
+      },
+      {
+        status: 429,
+        headers: { 'retry-after': String(verdict.retryAfterSeconds) },
+      },
+    );
+  }
+
   const body: unknown = await request.json().catch(() => ({}));
   const password = (body as { password?: unknown }).password;
 
   if (typeof password !== 'string' || !matches(password, expected)) {
+    attempts.recordFailure(caller);
+
     return Response.json(
-      { error: { code: 'FORBIDDEN', message: 'that password does not match' } },
+      {
+        error: { code: 'UNAUTHORIZED', message: 'that password does not match' },
+      },
       { status: 401 },
     );
   }
+
+  attempts.reset(caller);
 
   const cookie = createSessionCookie('editor');
   const headers = new Headers();
