@@ -20,6 +20,30 @@ describe('POST /api/admin/sign-in', () => {
     process.env.ADMIN_PASSWORD = 'correct-horse-battery';
   });
 
+  it('reads the hop our own proxy appended, not a header the client forged', async () => {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await post({ password: 'wrong' }, 'forged, 203.0.113.9');
+    }
+
+    const locked = await post({ password: 'wrong' }, 'another-forgery, 203.0.113.9');
+
+    expect(locked.status).toBe(429);
+  });
+
+  it('does not hand out fresh attempts for every forged header value', async () => {
+    let refused = 0;
+
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      const response = await post({ password: 'wrong' }, `10.1.1.${attempt}`);
+
+      if (response.status === 429) {
+        refused += 1;
+      }
+    }
+
+    expect(refused).toBeGreaterThan(0);
+  });
+
   it('locks a caller out after repeated wrong passwords', async () => {
     for (let attempt = 0; attempt < 5; attempt += 1) {
       expect((await post({ password: 'wrong' }, '9.9.9.9')).status).toBe(401);

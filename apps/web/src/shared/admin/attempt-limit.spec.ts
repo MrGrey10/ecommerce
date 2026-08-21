@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { AttemptLimit } from './attempt-limit';
 
 describe('AttemptLimit', () => {
-  const limitAt = (now: () => number) =>
-    new AttemptLimit({ maxAttempts: 3, windowSeconds: 900, now });
+  const limitAt = (now: () => number, over?: { maxKeys?: number; maxTotal?: number }) =>
+    new AttemptLimit({ maxAttempts: 3, windowSeconds: 900, now, ...over });
 
   it('allows attempts up to the cap', () => {
     const limit = limitAt(() => 0);
@@ -64,5 +64,38 @@ describe('AttemptLimit', () => {
       expect(limit.check('1.2.3.4').allowed).toBe(true);
       limit.recordFailure('1.2.3.4');
     }
+  });
+
+  it('stops counting new callers once the table is full, instead of growing forever', () => {
+    const limit = limitAt(() => 0, { maxKeys: 10 });
+
+    for (let caller = 0; caller < 5000; caller += 1) {
+      limit.recordFailure(`10.0.0.${caller}`);
+    }
+
+    expect(limit.size).toBeLessThanOrEqual(10);
+  });
+
+  it('blocks everyone once total failures in the window pass the ceiling', () => {
+    const limit = limitAt(() => 0, { maxKeys: 1000, maxTotal: 12 });
+
+    for (let caller = 0; caller < 12; caller += 1) {
+      limit.recordFailure(`10.0.0.${caller}`);
+    }
+
+    expect(limit.check('192.168.1.1').allowed).toBe(false);
+  });
+
+  it('lets everyone back in once the window passes', () => {
+    let clock = 0;
+    const limit = limitAt(() => clock, { maxKeys: 1000, maxTotal: 12 });
+
+    for (let caller = 0; caller < 12; caller += 1) {
+      limit.recordFailure(`10.0.0.${caller}`);
+    }
+
+    clock += 900_001;
+
+    expect(limit.check('192.168.1.1').allowed).toBe(true);
   });
 });

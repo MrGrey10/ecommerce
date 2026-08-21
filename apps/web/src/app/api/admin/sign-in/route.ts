@@ -3,10 +3,14 @@ import { AttemptLimit } from '@/shared/admin/attempt-limit';
 import { createSessionCookie } from '@/shared/admin/session';
 
 const MAX_ATTEMPTS = 5;
+const MAX_ATTEMPTS_ALL_CALLERS = 50;
+const MAX_TRACKED_CALLERS = 10_000;
 const WINDOW_SECONDS = 60 * 15;
 
 const attempts = new AttemptLimit({
   maxAttempts: MAX_ATTEMPTS,
+  maxTotal: MAX_ATTEMPTS_ALL_CALLERS,
+  maxKeys: MAX_TRACKED_CALLERS,
   windowSeconds: WINDOW_SECONDS,
 });
 
@@ -16,8 +20,20 @@ const digest = (value: string): Buffer =>
 const matches = (presented: string, expected: string): boolean =>
   timingSafeEqual(digest(presented), digest(expected));
 
-const callerOf = (request: Request): string =>
-  request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown';
+const callerOf = (request: Request): string => {
+  const forwarded = request.headers.get('x-forwarded-for');
+
+  if (!forwarded) {
+    return 'unknown';
+  }
+
+  const hops = forwarded
+    .split(',')
+    .map((hop) => hop.trim())
+    .filter((hop) => hop.length > 0);
+
+  return hops[hops.length - 1] ?? 'unknown';
+};
 
 export async function POST(request: Request): Promise<Response> {
   const expected = process.env.ADMIN_PASSWORD;
