@@ -7,7 +7,6 @@ import { ProductEntity } from './product.entity';
 import { ProductVariantEntity } from './product-variant.entity';
 import { ProductStoneEntity } from './product-stone.entity';
 import { ProductImageEntity } from './product-image.entity';
-import { ProductRevisionEntity } from './product-revision.entity';
 import { ProductMapper } from './mappers/product.mapper';
 
 interface DriverError {
@@ -19,6 +18,27 @@ const UNIQUE_VIOLATION = '23505';
 
 export class TypeOrmProductRepository implements ProductRepository {
   constructor(private readonly manager: EntityManager) {}
+
+  private async appendRevisionIfChanged(product: Product): Promise<void> {
+    const snapshot = JSON.stringify(product.snapshot());
+
+    await this.manager.query(
+      `INSERT INTO content.product_revision (product_id, snapshot, author_id)
+       SELECT $1, $2::jsonb, NULL
+       WHERE NOT EXISTS (
+         SELECT 1
+         FROM (
+           SELECT snapshot
+           FROM content.product_revision
+           WHERE product_id = $1
+           ORDER BY created_at DESC, id DESC
+           LIMIT 1
+         ) AS latest
+         WHERE latest.snapshot = $2::jsonb
+       )`,
+      [product.id, snapshot],
+    );
+  }
 
   async save(product: Product): Promise<void> {
     try {
@@ -44,15 +64,7 @@ export class TypeOrmProductRepository implements ProductRepository {
         await this.manager.save(images);
       }
 
-      const revision = new ProductRevisionEntity();
-      revision.productId = product.id;
-      revision.snapshot = product.snapshot() as unknown as Record<
-        string,
-        unknown
-      >;
-      revision.authorId = null;
-
-      await this.manager.save(revision);
+      await this.appendRevisionIfChanged(product);
     } catch (error) {
       throw this.toDomainError(error, product);
     }

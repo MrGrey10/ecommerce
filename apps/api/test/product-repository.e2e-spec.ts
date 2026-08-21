@@ -145,7 +145,40 @@ describe('TypeOrmProductRepository', () => {
     expect(props.variants[1].compareAtPriceUah).toBe(5299000);
   });
 
-  it('appends one revision per save', async () => {
+  it('appends no revision when a save changes nothing', async () => {
+    const draft = Product.draft(input());
+    await withRepo((repo) => repo.save(draft));
+    await withRepo((repo) => repo.save(draft));
+    await withRepo((repo) => repo.save(draft));
+
+    const revisions = await query<{ snapshot: unknown }>(
+      'SELECT snapshot FROM content.product_revision WHERE product_id = $1',
+      [draft.id],
+    );
+
+    expect(revisions).toHaveLength(1);
+  });
+
+  it('appends a revision again once the content really changes', async () => {
+    const draft = Product.draft(input());
+    await withRepo((repo) => repo.save(draft));
+    await withRepo((repo) => repo.save(draft));
+
+    draft.update({ ...draft.toProps(), tags: ['outlet'] });
+    await withRepo((repo) => repo.save(draft));
+
+    const revisions = await query<{ snapshot: { tags: string[] } }>(
+      'SELECT snapshot FROM content.product_revision WHERE product_id = $1 ORDER BY created_at ASC, id ASC',
+      [draft.id],
+    );
+
+    expect(revisions.map((row) => row.snapshot.tags)).toEqual([
+      ['new'],
+      ['outlet'],
+    ]);
+  });
+
+  it('appends one revision per changing save', async () => {
     const draft = Product.draft(input());
     await withRepo((repo) => repo.save(draft));
 
