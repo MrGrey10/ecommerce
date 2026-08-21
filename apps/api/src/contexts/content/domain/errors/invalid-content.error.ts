@@ -1,14 +1,3 @@
-import { ContentError } from './content.errors';
+import { ValidationFailedError } from '../../../../system/errors/validation-failed.error';
 
-export class InvalidContentError extends ContentError {
-  readonly code = 'VALIDATION_FAILED';
-
-  constructor(issues: { path: string; message: string }[]) {
-    super(
-      `content payload is invalid: ${issues.map((i) => `${i.path} ${i.message}`).join('; ')}`,
-      {
-        issues,
-      },
-    );
-  }
-}
+export class InvalidContentError extends ValidationFailedError {}

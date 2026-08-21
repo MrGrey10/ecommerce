@@ -25,6 +25,48 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/contexts/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '../catalog/*/**',
+                '../content/*/**',
+                '../inventory/*/**',
+                '**/contexts/*/domain/**',
+                '**/contexts/*/application/**',
+                '**/contexts/*/infrastructure/**',
+                '**/contexts/*/api/**',
+              ],
+              message:
+                'enter another context through its public-api.ts, or react to a domain event',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/system/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/contexts/**'],
+              message:
+                'system code must not depend on a context; move the shared piece into src/system',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-floating-promises': 'warn',

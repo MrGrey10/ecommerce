@@ -8,8 +8,12 @@ import {
 } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { DomainErrorFilter } from './domain-error.filter';
-import { ProductNotFoundError } from '../../contexts/content/domain/errors/product-not-found.error';
-import { InvalidContentError } from '../../contexts/content/domain/errors/invalid-content.error';
+import { DomainError } from '../errors/domain.error';
+import { ValidationFailedError } from '../errors/validation-failed.error';
+
+class NotFoundTestError extends DomainError {
+  readonly code = 'NOT_FOUND';
+}
 
 interface Captured {
   status: number;
@@ -65,7 +69,10 @@ describe('DomainErrorFilter', () => {
   });
 
   it('maps a domain not-found to 404 with its code', () => {
-    filter.catch(new ProductNotFoundError('ring'), hostFor(captured));
+    filter.catch(
+      new NotFoundTestError('product ring does not exist'),
+      hostFor(captured),
+    );
 
     expect(captured.status).toBe(404);
     expect(captured.body.error.code).toBe('NOT_FOUND');
@@ -73,7 +80,7 @@ describe('DomainErrorFilter', () => {
 
   it('maps a validation error to 400', () => {
     filter.catch(
-      new InvalidContentError([{ path: 'slug', message: 'is wrong' }]),
+      new ValidationFailedError([{ path: 'slug', message: 'is wrong' }]),
       hostFor(captured),
     );
 

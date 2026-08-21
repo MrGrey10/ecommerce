@@ -7,7 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { ContentError } from '../../contexts/content/domain/errors/content.errors';
+import { DomainError } from '../errors/domain.error';
 
 const UNAVAILABLE_DRIVER_CODES = new Set([
   'ECONNREFUSED',
@@ -53,7 +53,7 @@ export class DomainErrorFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
 
-    if (exception instanceof ContentError) {
+    if (exception instanceof DomainError) {
       response
         .status(STATUS_BY_CODE[exception.code] ?? HttpStatus.BAD_REQUEST)
         .json({

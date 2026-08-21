@@ -1,6 +1,6 @@
-import { ContentError } from '../content/domain/errors/content.errors';
+import { DomainError } from '../../system/errors/domain.error';
 
-export class SkuNotInCatalogError extends ContentError {
+export class SkuNotInCatalogError extends DomainError {
   readonly code = 'NOT_FOUND';
 
   constructor(skus: string[]) {
