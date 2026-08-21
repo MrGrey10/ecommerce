@@ -9,6 +9,23 @@ const SKU_PATTERN = /^[A-Z0-9-]+$/;
 export const isSafeProductPath = (slug: string, sku: string): boolean =>
   SLUG_PATTERN.test(slug) && SKU_PATTERN.test(sku);
 
+export const previewTokenSecondsLeft = (token: string, secret: string): number => {
+  try {
+    const payload = jwt.verify(token, secret, {
+      algorithms: ['HS256'],
+      audience: PREVIEW_AUDIENCE,
+    });
+
+    if (typeof payload === 'string' || typeof payload.exp !== 'number') {
+      return 0;
+    }
+
+    return Math.max(0, payload.exp - Math.floor(Date.now() / 1000));
+  } catch {
+    return 0;
+  }
+};
+
 export const verifyPreviewToken = (token: string, productId: string, secret: string): boolean => {
   try {
     const payload = jwt.verify(token, secret, {

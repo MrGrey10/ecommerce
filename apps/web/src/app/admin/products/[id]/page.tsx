@@ -22,6 +22,8 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       adminPreviewToken(claims.sub, id),
     ]);
 
+    const previewSku = product.variants[0]?.sku ?? '';
+
     const initial: ProductDraftInput = {
       slug: product.slug,
       name: product.name,
@@ -74,7 +76,11 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
             initial={initial}
             status={product.status}
             revisions={revisions}
-            previewUrl={`/api/preview?id=${product.id}&token=${preview.token}&slug=${product.slug}&sku=${product.variants[0]?.sku ?? ''}`}
+            previewUrl={
+              previewSku
+                ? `/api/preview?id=${product.id}&token=${preview.token}&slug=${product.slug}&sku=${previewSku}`
+                : undefined
+            }
           />
         </div>
       </div>

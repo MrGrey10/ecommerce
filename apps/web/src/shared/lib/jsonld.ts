@@ -2,6 +2,19 @@ import type { Locale } from '@art-mento/shared-types';
 import type { ProductDetail, ProductVariant } from '@/shared/api/content.types';
 import { cdnUrl } from './cdn';
 
+const SCRIPT_UNSAFE = /[<>&\u2028\u2029]/g;
+
+const SCRIPT_ESCAPES: Record<string, string> = {
+  '<': '\\u003c',
+  '>': '\\u003e',
+  '&': '\\u0026',
+  '\u2028': '\\u2028',
+  '\u2029': '\\u2029',
+};
+
+export const jsonLdScript = (data: unknown): string =>
+  JSON.stringify(data).replace(SCRIPT_UNSAFE, (character) => SCRIPT_ESCAPES[character]);
+
 const OFFER_AVAILABILITY = {
   inStock: 'https://schema.org/InStock',
   outOfStock: 'https://schema.org/OutOfStock',
