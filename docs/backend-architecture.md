@@ -19,7 +19,7 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 | Validation | `class-validator` DTOs at the edge, Zod for env and event payloads |
 | Config | `@nestjs/config` plus `apiEnvSchema.parse(process.env)` at boot |
 | Tests | Jest unit tests, supertest e2e, written first |
-| Auth | NextAuth creates the session. API verifies a signed JWT and `role` |
+| Auth | `/admin` signs in against the web app, which sets an httpOnly cookie and mints a short-lived API token per request. The API verifies that token and its `role`. No NextAuth in the tree |
 
 ## Patterns we adopt
 
@@ -64,7 +64,7 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 | Full tactical DDD everywhere | **Skip.** Aggregates and value objects only in `orders` and `inventory`. Elsewhere they are ceremony. |
 | Code generation as contract (`gen:permissions`) | **Skip.** `packages/shared-types` already holds shared contracts. Optional later: generate error codes into it. |
 | `createContextRuntime()` composition factory | **Skip.** Nest modules already compose a context. |
-| 15 contexts | **Skip.** We need nine. More boundaries than domains is a cost, not a design. |
+| 15 contexts | **Skip.** We need the eleven above, and only `content`, `inventory` and `catalog` exist so far. More boundaries than domains is a cost, not a design. |
 | Per-handler consistency flag | **Skip.** We write the rule down instead: same-transaction work is immediate, everything else goes through the outbox. |
 
 ## Context map
@@ -75,7 +75,7 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 | `inventory` | **core** | stock per sku, reservations, release job |
 | `payments` | integration | Stripe, LiqPay, NOWPayments adapters, cash on delivery |
 | `shipping` | integration | Nova Poshta, Укрпошта, EasyPost adapters, quote cache |
-| `content` | supporting | product documents, variants, collections, facet landings, guides, redirects, media assets, revisions, publish |
+| `content` | supporting | product documents, variants, collections, media assets, revisions, publish. Facet landings, guides and redirects are planned |
 | `catalog` | supporting | storefront read model over content plus stock: price checks, availability, filter facets |
 | `cart` | supporting | Redis cart, guest session, merge on login |
 | `notifications` | supporting | email through Resend, `uk` and `en` templates |
@@ -83,7 +83,7 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 | `quotes` | supporting | custom order and corporate requests |
 | `admin` | supporting | order management and stats, role guard |
 
-Cross-context rule: a context imports another context only through its `public-api.ts`, or it reacts to a domain event. Never a direct entity or repository import. ESLint `no-restricted-imports` enforces this.
+Cross-context rule: a context imports another context only through its `public-api.ts`, or it reacts to a domain event. Never a direct entity or repository import. Code review is the only guard today; the ESLint `no-restricted-imports` rule that should enforce it is not wired yet.
 
 ## Folder shape
 
@@ -166,6 +166,8 @@ Domain errors carry the code. A global filter maps them to HTTP status. Codes ar
 
 ## API surface
 
+Every route below is served under the global `api` prefix, so `GET /catalog/availability` is `GET /api/catalog/availability` on the wire.
+
 | Route | Purpose | Caller |
 |---|---|---|
 | `GET /catalog/availability?skus=` | live stock and price per артикул | product page, cart, checkout |
@@ -177,7 +179,7 @@ Domain errors carry the code. A global filter maps them to HTTP status. Codes ar
 | `POST /quotes/custom` | custom and corporate requests | `/custom-order` |
 | `POST /webhooks/{stripe,liqpay,crypto}` | payment truth | providers |
 | `GET /content/products`, `GET /content/products/:slug` | published documents for SSG | Next.js build and ISR |
-| `GET /content/facet-landings`, `GET /content/redirects` | static path and redirect lists | `generateStaticParams`, `next.config.ts` |
+| `GET /content/facet-landings`, `GET /content/redirects` | static path and redirect lists. Planned, not built | `generateStaticParams`, `next.config.ts` |
 | `GET /content/preview/products/:id` | one draft revision, signed token | Next.js draft mode |
 | `POST /admin/content/products`, `PATCH /:id`, `POST /:id/publish` | editor writes and publish | `/admin` |
 | `POST /admin/media/upload-url`, `POST /admin/media/register` | presigned R2 `PUT` plus asset row, then registration once the object is in the bucket | `/admin` media library |

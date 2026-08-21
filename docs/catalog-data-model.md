@@ -84,7 +84,7 @@ product {
 }
 ```
 
-Other content tables: `collection` (name, story, hero image, order), `facetLanding` (category plus filter pair plus SEO text, read by `generateStaticParams`), `guide` (ring size, carat, care), `boutique`, `redirect` (`from`, `to`, `permanent`), `mediaAsset`, and `productRevision`.
+Content tables next to `product`: `collection` (name, story, hero image, order), `mediaAsset` and `productRevision`. Planned, not built yet: `facetLanding` (category plus filter pair plus SEO text, read by `generateStaticParams`), `guide` (ring size, carat, care), `boutique` and `redirect` (`from`, `to`, `permanent`).
 
 ## Drafts, revisions and preview
 
@@ -95,7 +95,7 @@ Other content tables: `collection` (name, story, hero image, order), `facetLandi
 
 ## Media
 
-Photos and certificate files live in Cloudflare R2 and are served from `cdn.artmento.com` behind Cloudflare. `content.mediaAsset` holds `key`, `mime`, `width`, `height`, `bytes`, `lqip` (tiny base64 blur) and `checksum`. `/admin` uploads straight to R2 with a presigned `PUT`, then registers the asset; the API never proxies bytes. Resizing is `next/image` with sharp, cached on disk and in front of Cloudflare. An asset row is never hard-deleted while a document references it.
+Photos and certificate files live in Cloudflare R2 and are served from `cdn.artmento.com` behind Cloudflare. `content.mediaAsset` holds `key`, `mime`, `width`, `height`, `bytes`, `lqip` (tiny base64 blur), `alt` as `{ uk, en }`, `checksum` and `ready`, which stays `false` until the object is confirmed in the bucket. `/admin` uploads straight to R2 with a presigned `PUT`, then registers the asset; the API never proxies bytes. Resizing is `next/image` with sharp, cached on disk and in front of Cloudflare. An asset row is never hard-deleted while a document references it.
 
 ## PostgreSQL: stock and orders
 

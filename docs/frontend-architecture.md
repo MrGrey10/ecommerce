@@ -45,20 +45,21 @@ apps/web/src/
     one-click/            phone-only order modal
     order-tracking/       guest lookup by order number and phone
     account/  guides/  journal/  boutiques/  custom-order/
-    content-editor/       product form, uk|en field tabs, variant grid, Lexical editor
-    media-library/        R2 presigned upload, crop and focal point, alt text
+    admin/                product form with uk|en tabs, variant grid, Lexical editor,
+                          media library and picker, sign-in form
     admin-orders/         order list, status change, stats
   shared/
     api/                  typed clients: content (REST, server-only) and commerce (REST)
+    admin/                editor session cookie, per-request API token, preview links
     ui/                   shadcn primitives and our wrappers
     lib/                  money, locale, seo, jsonld, analytics
     config/               filters, routes, feature flags
-    richtext/             Lexical node schema and React serializer
+    richtext/             React serializer. The Lexical node schema lives in `packages/shared-types`
 ```
 
-Each feature has `ui/` for components, `api/` for its data calls, `model/` for types, state and pure logic. Import rules are enforced by ESLint `no-restricted-imports`. A feature may import from `shared`, never from another feature. If two features need the same thing, we move it to `shared`. The `app/` folder only composes features and owns routing, metadata and cache settings.
+Each feature has `ui/` for components, `api/` for its data calls, `model/` for types, state and pure logic. A feature may import from `shared`, never from another feature. Review is the guard today; the ESLint `no-restricted-imports` rule meant to enforce it is not wired yet. If two features need the same thing, we move it to `shared`. The `app/` folder only composes features and owns routing, metadata and cache settings.
 
-`/admin` is one more consumer of the same rules: `content-editor`, `media-library` and `admin-orders` are ordinary features. They are client-heavy and outside the performance budget below, so their bundle never reaches a storefront route.
+`/admin` is one more consumer of the same rules: `admin` and later `admin-orders` are ordinary features. They are client-heavy and outside the performance budget below, so their bundle never reaches a storefront route.
 
 ## Server and client split
 
