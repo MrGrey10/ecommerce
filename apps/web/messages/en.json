@@ -40,6 +40,7 @@
     "metalGold": "Gold",
     "metalSilver": "Silver",
     "fineness": "Fineness",
+    "metalColor": "Metal colour",
     "colorWhite": "White",
     "colorYellow": "Yellow",
     "colorRed": "Red",
