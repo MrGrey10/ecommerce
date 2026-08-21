@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import type { LocalizedString, ProductListItem } from '@art-mento/shared-types';
+import type {
+  LocalizedString,
+  ProductDocument,
+  ProductListItem,
+} from '@art-mento/shared-types';
 import { ProductNotFoundError } from '../../domain/errors/product-not-found.error';
 
 interface ListRow {
@@ -24,33 +28,33 @@ interface ListRow {
 interface DetailRow {
   id: string;
   slug: string;
-  status: string;
+  status: ProductDocument['status'];
   name: LocalizedString;
-  description: unknown;
-  about_collection: unknown;
-  care_notes: unknown;
+  description: ProductDocument['description'];
+  about_collection: ProductDocument['aboutCollection'];
+  care_notes: ProductDocument['careNotes'];
   type: string;
   subtype: string | null;
   collection_id: string | null;
   gender: string | null;
-  metal: string;
-  metal_colors: string[];
-  fineness: string;
+  metal: ProductDocument['metal'];
+  metal_colors: ProductDocument['metalColors'];
+  fineness: ProductDocument['fineness'];
   coating: string | null;
   has_assay_mark: boolean;
   average_weight_grams: string;
-  dimensions_mm: unknown;
+  dimensions_mm: ProductDocument['dimensionsMm'];
   shipping_weight_grams: string;
-  engraving: unknown;
+  engraving: ProductDocument['engraving'];
   made_to_order_days: number | null;
   tags: string[];
-  seo: unknown;
+  seo: ProductDocument['seo'];
   related_product_ids: string[];
   published_at: Date | null;
   updated_at: Date;
-  variants: unknown[];
-  images: unknown[];
-  stones: unknown[];
+  variants: ProductDocument['variants'] | null;
+  images: ProductDocument['images'] | null;
+  stones: ProductDocument['stones'] | null;
 }
 
 const LIST_SQL = `
@@ -198,7 +202,7 @@ export class ProductReadQuery {
     }));
   }
 
-  async findPublishedBySlug(slug: string): Promise<Record<string, unknown>> {
+  async findPublishedBySlug(slug: string): Promise<ProductDocument> {
     const rows = await this.dataSource.query<DetailRow[]>(
       `${DETAIL_SQL} WHERE p.slug = $1 AND p.status = 'published'`,
       [slug],
@@ -266,7 +270,7 @@ export class ProductReadQuery {
     }));
   }
 
-  async findAnyById(id: string): Promise<Record<string, unknown>> {
+  async findAnyById(id: string): Promise<ProductDocument> {
     const rows = await this.dataSource.query<DetailRow[]>(
       `${DETAIL_SQL} WHERE p.id = $1`,
       [id],
@@ -279,7 +283,7 @@ export class ProductReadQuery {
     return this.toDetail(rows[0]);
   }
 
-  private toDetail(row: DetailRow): Record<string, unknown> {
+  private toDetail(row: DetailRow): ProductDocument {
     return {
       id: row.id,
       slug: row.slug,
@@ -305,11 +309,11 @@ export class ProductReadQuery {
       tags: row.tags,
       seo: row.seo,
       relatedProductIds: row.related_product_ids,
-      publishedAt: row.published_at,
-      updatedAt: row.updated_at,
-      variants: row.variants,
-      images: row.images,
-      stones: row.stones,
+      publishedAt: row.published_at?.toISOString() ?? null,
+      updatedAt: row.updated_at.toISOString(),
+      variants: row.variants ?? [],
+      images: row.images ?? [],
+      stones: row.stones ?? [],
     };
   }
 }

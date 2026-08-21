@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import type { ProductListItem } from '@art-mento/shared-types';
+import type { ProductDocument, ProductListItem } from '@art-mento/shared-types';
 import { TokenService } from '../../../system/auth/token.service';
 import { ProductReadQuery } from '../application/queries/product-read.query';
 
@@ -23,7 +23,7 @@ export class ContentController {
   }
 
   @Get('products/:slug')
-  bySlug(@Param('slug') slug: string): Promise<Record<string, unknown>> {
+  bySlug(@Param('slug') slug: string): Promise<ProductDocument> {
     return this.products.findPublishedBySlug(slug);
   }
 
@@ -31,7 +31,7 @@ export class ContentController {
   preview(
     @Param('id', ParseUUIDPipe) id: string,
     @Query('token') token?: string,
-  ): Promise<Record<string, unknown>> {
+  ): Promise<ProductDocument> {
     if (!token || !this.tokens.verifyPreviewToken(token, id)) {
       throw new UnauthorizedException('a valid preview token is required');
     }
