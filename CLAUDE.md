@@ -4,7 +4,7 @@ Jewelry shop for Ukraine and export. pnpm + Turborepo monorepo: `apps/web` (Next
 
 ## Hard rules
 
-1. **No comments in code.** No `//`, no `/* */`, no JSDoc, no docstrings, no commented-out code, in any language or config file. Intent goes into names, types and test names; rationale goes into the commit message or `docs/*.md`. The one exception is `.env.example`, where `#` section headers are the only way to group keys a reader cannot infer from a name.
+1. **No comments in code.** No `//`, no `/* */`, no JSDoc, no docstrings, no commented-out code, in any language or config file. Intent goes into names, types and test names; rationale goes into the commit message or `docs/*.md`. Two exceptions, both configuration rather than explanation: `#` section headers in `.env.example`, which group keys by service in a way no key name conveys; and tool pragmas that only work as comments, such as `// @ts-check`, `eslint-disable` and `prettier-ignore`. A pragma earns its place by changing what a tool does, so it carries no prose.
 2. **No AI attribution.** Commits and PR bodies carry no `Co-Authored-By` for Claude or any tool, and no "generated with" footer.
 3. **Test first.** Write the failing test, watch it fail, then implement. Domain tests need no database; e2e tests run against the real Postgres and Redis from `docker-compose.yml`.
 4. **Migrations only.** `synchronize` stays off everywhere, local included. Schema changes are reviewed TypeORM migrations under `apps/api/src/migrations`.
