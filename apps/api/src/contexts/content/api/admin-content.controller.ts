@@ -18,6 +18,7 @@ import { AdminGuard } from '../../../system/auth/admin.guard';
 import { TokenService } from '../../../system/auth/token.service';
 import { ZodBodyPipe } from '../../../system/http/zod-body.pipe';
 import { PublishProductHandler } from '../application/commands/publish-product.handler';
+import { RestoreRevisionHandler } from '../application/commands/restore-revision.handler';
 import { SaveDraftHandler } from '../application/commands/save-draft.handler';
 import { ProductReadQuery } from '../application/queries/product-read.query';
 
@@ -29,6 +30,7 @@ export class AdminContentController {
   constructor(
     private readonly saveDraft: SaveDraftHandler,
     private readonly publishProduct: PublishProductHandler,
+    private readonly restoreRevision: RestoreRevisionHandler,
     private readonly products: ProductReadQuery,
     private readonly tokens: TokenService,
   ) {}
@@ -46,6 +48,15 @@ export class AdminContentController {
   @Get(':id/revisions')
   revisions(@Param('id', ParseUUIDPipe) id: string) {
     return this.products.listRevisions(id);
+  }
+
+  @Post(':id/revisions/:revisionId/restore')
+  @HttpCode(200)
+  restore(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('revisionId', ParseUUIDPipe) revisionId: string,
+  ) {
+    return this.restoreRevision.execute({ productId: id, revisionId });
   }
 
   @Post()

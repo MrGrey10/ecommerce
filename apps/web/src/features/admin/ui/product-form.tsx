@@ -4,12 +4,13 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 import type { LexicalDoc, MetalColor, ProductDraftInput, VariantInput } from '@art-mento/shared-types';
 import { productDraftInputSchema } from '@art-mento/shared-types';
-import { publish, saveProduct } from '@/features/admin/actions';
+import { publish, restoreRevision, saveProduct } from '@/features/admin/actions';
 import { buildVariantGrid } from '@/features/admin/model/variant-grid';
 import type { AdminRevision } from '@/shared/admin/client';
 import { RichTextField } from './rich-text-field';
 import { MediaPicker } from './media-picker';
 import { VariantGrid } from './variant-grid-editor';
+import { RevisionList } from './revision-list';
 
 const COLORS: MetalColor[] = ['white', 'yellow', 'red'];
 const TYPES = ['ring', 'earrings', 'necklace', 'pendant', 'bracelet', 'chain', 'other'] as const;
@@ -352,21 +353,18 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
           </div>
         ) : null}
 
-        {revisions.length > 0 ? (
-          <div className="rounded-sm border border-ink-300/60 p-4">
-            <p className="type-micro text-ink-600">Revisions</p>
-            <ul className="mt-2 space-y-1 text-sm">
-              {revisions.slice(0, 8).map((revision) => (
-                <li key={revision.id} className="flex justify-between gap-3">
-                  <span className="text-ink-600">
-                    {new Date(revision.createdAt).toISOString().slice(0, 16).replace('T', ' ')}
-                  </span>
-                  <span className="type-micro">{revision.status ?? 'draft'}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+        <RevisionList
+          revisions={revisions}
+          onRestore={async (revisionId) => {
+            const result = await restoreRevision(productId ?? '', revisionId);
+
+            if (result.ok) {
+              router.refresh();
+            }
+
+            return result;
+          }}
+        />
       </aside>
     </div>
   );

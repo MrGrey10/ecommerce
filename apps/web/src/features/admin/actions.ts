@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { productDraftInputSchema, type ProductDraftInput } from '@art-mento/shared-types';
 import {
   AdminApiError,
+  adminRestoreRevision,
   createProduct,
   publishProduct,
   registerAsset,
@@ -50,6 +51,23 @@ export const saveProduct = async (
     revalidatePath('/admin');
 
     return { ok: true, data: { id: saved.id } };
+  } catch (error) {
+    return failure(error);
+  }
+};
+
+export const restoreRevision = async (
+  id: string,
+  revisionId: string,
+): Promise<ActionResult<{ status: string }>> => {
+  const claims = await requireAdmin();
+
+  try {
+    const restored = await adminRestoreRevision(claims.sub, id, revisionId);
+
+    revalidatePath('/admin');
+
+    return { ok: true, data: { status: restored.status } };
   } catch (error) {
     return failure(error);
   }

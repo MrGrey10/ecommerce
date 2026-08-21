@@ -17,6 +17,7 @@ import { ProductReadQuery } from './application/queries/product-read.query';
 import { ContentPublicApi } from './public-api';
 import { SaveDraftHandler } from './application/commands/save-draft.handler';
 import { PublishProductHandler } from './application/commands/publish-product.handler';
+import { RestoreRevisionHandler } from './application/commands/restore-revision.handler';
 import { RequestUploadHandler } from './application/commands/request-upload.handler';
 import { RegisterAssetHandler } from './application/commands/register-asset.handler';
 import { MEDIA_STORAGE } from './domain/ports/media-storage.port';
@@ -67,6 +68,7 @@ import { S3MediaStorage } from './infrastructure/adapters/r2/s3-media-storage.ad
     ContentPublicApi,
     SaveDraftHandler,
     PublishProductHandler,
+    RestoreRevisionHandler,
     RequestUploadHandler,
     RegisterAssetHandler,
   ],

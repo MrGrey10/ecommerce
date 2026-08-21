@@ -145,6 +145,16 @@ export const adminGetProduct = (subject: string, id: string) =>
 export const adminListRevisions = (subject: string, id: string) =>
   call<AdminRevision[]>(`/admin/content/products/${id}/revisions`, { subject, method: 'GET' });
 
+export const adminRestoreRevision = (
+  subject: string,
+  id: string,
+  revisionId: string,
+) =>
+  call<{ id: string; status: string; restoredFrom: string }>(
+    `/admin/content/products/${id}/revisions/${revisionId}/restore`,
+    { subject, method: 'POST' },
+  );
+
 export const adminPreviewToken = (subject: string, id: string) =>
   call<{ token: string; expiresInSeconds: number }>(
     `/admin/content/products/${id}/preview-token`,

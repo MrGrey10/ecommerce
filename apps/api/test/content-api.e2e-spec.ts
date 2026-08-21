@@ -368,6 +368,67 @@ describe('content HTTP surface', () => {
         .expect(401);
     });
 
+    it('restores an earlier revision onto the document', async () => {
+      const created = await createDraft({ tags: ['new'] });
+      await http()
+        .patch(`/api/admin/content/products/${created.id}`)
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .send({ ...created.body, tags: ['outlet'] })
+        .expect(200);
+
+      const revisions = await http()
+        .get(`/api/admin/content/products/${created.id}/revisions`)
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .expect(200);
+
+      const first = asBody<{ id: string; tags: string[] }[]>(revisions).at(-1)!;
+      expect(first.tags).toEqual(['new']);
+
+      await http()
+        .post(
+          `/api/admin/content/products/${created.id}/revisions/${first.id}/restore`,
+        )
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .expect(200);
+
+      const after = await http()
+        .get(`/api/admin/content/products/${created.id}`)
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .expect(200);
+
+      expect(asBody<{ tags: string[] }>(after).tags).toEqual(['new']);
+    });
+
+    it('refuses to restore a revision that belongs to another product', async () => {
+      const mine = await createDraft({});
+      const other = await createDraft({});
+
+      const revisions = await http()
+        .get(`/api/admin/content/products/${other.id}/revisions`)
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .expect(200);
+
+      const foreign = asBody<{ id: string }[]>(revisions)[0];
+
+      await http()
+        .post(
+          `/api/admin/content/products/${mine.id}/revisions/${foreign.id}/restore`,
+        )
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .expect(404);
+    });
+
+    it('refuses a restore from a caller who is not an admin', async () => {
+      const created = await createDraft({});
+
+      await http()
+        .post(
+          `/api/admin/content/products/${created.id}/revisions/00000000-0000-0000-0000-000000000000/restore`,
+        )
+        .set('authorization', `Bearer ${await customerToken()}`)
+        .expect(403);
+    });
+
     it('rejects a malformed id as a bad request, not an internal error', async () => {
       const response = await http()
         .get('/api/admin/content/products/not-a-uuid')
