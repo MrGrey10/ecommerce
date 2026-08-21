@@ -34,6 +34,7 @@ export const apiEnvSchema = z.object({
   R2_MEDIA_ACCESS_KEY_ID: z.string().min(1),
   R2_MEDIA_SECRET_ACCESS_KEY: z.string().min(1),
   R2_ENDPOINT: z.string().url().optional(),
+  NEXT_PUBLIC_CDN_BASE_URL: z.string().url().optional(),
 });
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;

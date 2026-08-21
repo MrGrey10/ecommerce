@@ -1,16 +1,17 @@
 import { NestFactory } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
-import { parseApiEnv } from './system/config/api-env.schema';
 import { DomainErrorFilter } from './system/http/domain-error.filter';
 
 async function bootstrap() {
-  const env = parseApiEnv(process.env);
-
   const app = await NestFactory.create(AppModule);
-  app.enableCors({ origin: env.WEB_URL });
+  const config = app.get(ConfigService);
+
+  app.enableCors({ origin: config.getOrThrow<string>('WEB_URL') });
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new DomainErrorFilter());
-  await app.listen(env.PORT);
+  app.enableShutdownHooks();
+  await app.listen(config.getOrThrow<number>('PORT'));
 }
 
 void bootstrap();

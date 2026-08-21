@@ -68,6 +68,21 @@ describe('apiEnvSchema', () => {
     ).toThrow(/DATABASE_URL/);
   });
 
+  it('rejects a cdn base url that is not a url, since the media adapter builds links from it', () => {
+    expect(() =>
+      parseApiEnv({ ...validEnv, NEXT_PUBLIC_CDN_BASE_URL: 'not-a-url' }),
+    ).toThrow(/NEXT_PUBLIC_CDN_BASE_URL/);
+  });
+
+  it('keeps the cdn base url when it is a url', () => {
+    expect(
+      parseApiEnv({
+        ...validEnv,
+        NEXT_PUBLIC_CDN_BASE_URL: 'https://cdn.artmento.com',
+      }).NEXT_PUBLIC_CDN_BASE_URL,
+    ).toBe('https://cdn.artmento.com');
+  });
+
   it('rejects an unparsable PORT', () => {
     expect(() => parseApiEnv({ ...validEnv, PORT: 'nope' })).toThrow(/PORT/);
   });
