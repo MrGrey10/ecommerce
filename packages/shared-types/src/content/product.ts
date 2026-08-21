@@ -112,39 +112,49 @@ export const seoInputSchema = z.object({
   ogAssetId: z.string().uuid().optional(),
 });
 
+const optionalFromApi = <T extends z.ZodTypeAny>(schema: T) =>
+  schema
+    .nullish()
+    .transform((value) => (value === null ? undefined : value))
+    .optional();
+
 const productBaseShape = {
   slug: slugSchema,
   name: localizedStringSchema,
-  description: z.object({ uk: lexicalDocSchema, en: lexicalDocSchema }).optional(),
-  aboutCollection: z.object({ uk: lexicalDocSchema, en: lexicalDocSchema }).optional(),
-  careNotes: z.object({ uk: lexicalDocSchema, en: lexicalDocSchema }).optional(),
+  description: optionalFromApi(z.object({ uk: lexicalDocSchema, en: lexicalDocSchema })),
+  aboutCollection: optionalFromApi(z.object({ uk: lexicalDocSchema, en: lexicalDocSchema })),
+  careNotes: optionalFromApi(z.object({ uk: lexicalDocSchema, en: lexicalDocSchema })),
 
   type: productTypeSchema,
-  subtype: z.string().trim().max(40).optional(),
-  collectionId: z.string().uuid().optional(),
-  gender: genderSchema.optional(),
+  subtype: optionalFromApi(z.string().trim().max(40)),
+  collectionId: optionalFromApi(z.string().uuid()),
+  gender: optionalFromApi(genderSchema),
 
   metal: metalSchema,
   metalColors: z.array(metalColorSchema).min(1),
   fineness: finenessSchema,
-  coating: coatingSchema.optional(),
+  coating: optionalFromApi(coatingSchema),
   hasAssayMark: z.boolean().default(true),
 
   stones: z.array(stoneInputSchema).default([]),
 
   averageWeightGrams: z.number().positive(),
-  dimensionsMm: z
-    .object({ length: z.number().positive(), width: z.number().positive(), height: z.number().positive() })
-    .optional(),
+  dimensionsMm: optionalFromApi(
+    z.object({
+      length: z.number().positive(),
+      width: z.number().positive(),
+      height: z.number().positive(),
+    }),
+  ),
   shippingWeightGrams: z.number().positive(),
 
   images: z.array(productImageInputSchema).default([]),
-  engraving: engravingInputSchema.optional(),
-  madeToOrderDays: z.number().int().positive().max(120).optional(),
+  engraving: optionalFromApi(engravingInputSchema),
+  madeToOrderDays: optionalFromApi(z.number().int().positive().max(120)),
 
   variants: z.array(variantInputSchema).default([]),
   tags: z.array(productTagSchema).default([]),
-  seo: seoInputSchema.optional(),
+  seo: optionalFromApi(seoInputSchema),
   relatedProductIds: z.array(z.string().uuid()).default([]),
 };
 

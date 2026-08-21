@@ -142,6 +142,44 @@ describe('publishProductInputSchema', () => {
     expect(publishProductInputSchema.safeParse(draft()).success).toBe(false);
   });
 
+  it('accepts the nulls the api hands back, so a document round-trips', () => {
+    const fromApi = draft({
+      subtype: null,
+      collectionId: null,
+      gender: null,
+      coating: null,
+      aboutCollection: null,
+      careNotes: null,
+      description: null,
+      dimensionsMm: null,
+      engraving: null,
+      madeToOrderDays: null,
+      seo: null,
+    });
+
+    const parsed = productDraftInputSchema.safeParse(fromApi);
+
+    expect(parsed.success).toBe(true);
+  });
+
+  it('turns those nulls into absent fields rather than storing them', () => {
+    const parsed = productDraftInputSchema.parse(
+      draft({ coating: null, madeToOrderDays: null }),
+    );
+
+    expect('coating' in parsed && parsed.coating !== undefined).toBe(false);
+    expect(parsed.madeToOrderDays).toBeUndefined();
+  });
+
+  it('still refuses a null where a value is required', () => {
+    expect(
+      productDraftInputSchema.safeParse(draft({ metal: null })).success,
+    ).toBe(false);
+    expect(
+      productDraftInputSchema.safeParse(draft({ name: null })).success,
+    ).toBe(false);
+  });
+
   it('accepts a complete publishable product', () => {
     const publishable = draft({
       description: { uk: { root: { type: 'root', version: 1, children: [] } }, en: { root: { type: 'root', version: 1, children: [] } } },
