@@ -35,22 +35,24 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-      minio:
-        image: bitnami/minio:latest
-        env:
-          MINIO_ROOT_USER: artmento
-          MINIO_ROOT_PASSWORD: artmento-secret
-          MINIO_DEFAULT_BUCKETS: artmento-media:download
-        ports:
-          - 9000:9000
-        options: >-
-          --health-cmd "mc ready local"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-
     steps:
       - uses: actions/checkout@v4
+
+      - name: Start MinIO
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=artmento \
+            -e MINIO_ROOT_PASSWORD=artmento-secret \
+            minio/minio:latest server /data
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:9000/minio/health/live; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:9000/minio/health/live
+          docker run --rm --network host minio/mc:latest sh -c \
+            "mc alias set local http://127.0.0.1:9000 artmento artmento-secret \
+             && mc mb --ignore-existing local/artmento-media \
+             && mc anonymous set download local/artmento-media"
 
       - uses: pnpm/action-setup@v4
         with:
