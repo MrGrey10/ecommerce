@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl';
 import type { Locale } from '@art-mento/shared-types';
 import type { Availability, ProductVariant } from '@/shared/api/content.types';
 import { formatUah } from '@/shared/lib/money';
+import { isSoldOut, stockLabelFor, type StockState } from '../model/stock';
 
 const COLOR_KEY = { white: 'colorWhite', yellow: 'colorYellow', red: 'colorRed' } as const;
-const LOW_STOCK_THRESHOLD = 3;
 
 interface Props {
   slug: string;
@@ -22,7 +22,7 @@ export function VariantPicker({ slug, locale, variants, selectedSku, madeToOrder
   const t = useTranslations('product');
   const tSpec = useTranslations('spec');
   const router = useRouter();
-  const [stock, setStock] = useState<Availability[] | null>(null);
+  const [stock, setStock] = useState<StockState>(null);
 
   const selected = variants.find((variant) => variant.sku === selectedSku) ?? variants[0];
   const colors = useMemo(
@@ -39,23 +39,33 @@ export function VariantPicker({ slug, locale, variants, selectedSku, madeToOrder
     const skus = variants.map((variant) => variant.sku).join(',');
 
     fetch(`/api/availability?skus=${encodeURIComponent(skus)}`, { signal: controller.signal })
-      .then((response) => (response.ok ? (response.json() as Promise<Availability[]>) : []))
+      .then<StockState>((response) =>
+        response.ok ? (response.json() as Promise<Availability[]>) : 'unknown',
+      )
       .then(setStock)
-      .catch(() => setStock([]));
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setStock('unknown');
+        }
+
+        return error;
+      });
 
     return () => controller.abort();
   }, [variants]);
 
-  const availabilityFor = (sku: string) => stock?.find((entry) => entry.sku === sku);
-  const soldOut = (sku: string) => {
-    const entry = availabilityFor(sku);
-
-    return Boolean(entry) && !entry?.isMadeToOrder && entry?.available === 0;
-  };
+  const soldOut = (sku: string) => isSoldOut(stock, sku);
 
   const go = (sku: string) => router.push(`/${locale}/product/${slug}/${sku}`, { scroll: false });
 
-  const selectedStock = availabilityFor(selected.sku);
+  const label = stockLabelFor({
+    stock,
+    sku: selected.sku,
+    madeToOrderDays,
+  });
+  const available = Array.isArray(stock)
+    ? stock.find((entry) => entry.sku === selected.sku)?.available
+    : undefined;
 
   return (
     <div className="mt-8 space-y-8">
@@ -118,14 +128,16 @@ export function VariantPicker({ slug, locale, variants, selectedSku, madeToOrder
       ) : null}
 
       <p className="type-micro" aria-live="polite">
-        {stock === null ? (
+        {label === 'checking' ? (
           <span className="text-ink-600">{t('checkingStock')}</span>
-        ) : madeToOrderDays ? (
-          <span className="text-ink-600">{t('madeToOrder', { days: madeToOrderDays })}</span>
-        ) : !selectedStock || selectedStock.available === 0 ? (
+        ) : label === 'unknown' ? (
+          <span className="text-ink-600">{t('stockUnknown')}</span>
+        ) : label === 'madeToOrder' ? (
+          <span className="text-ink-600">{t('madeToOrder', { days: madeToOrderDays ?? 0 })}</span>
+        ) : label === 'outOfStock' ? (
           <span className="text-sale">{t('outOfStock')}</span>
-        ) : selectedStock.available <= LOW_STOCK_THRESHOLD ? (
-          <span className="text-gold-500">{t('lowStock', { count: selectedStock.available })}</span>
+        ) : label === 'lowStock' ? (
+          <span className="text-gold-500">{t('lowStock', { count: available ?? 0 })}</span>
         ) : (
           <span className="text-success">{t('inStock')}</span>
         )}

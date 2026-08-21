@@ -28,6 +28,7 @@
     "outOfStock": "Out of stock",
     "madeToOrder": "Made to order in {days} days",
     "checkingStock": "Checking availability",
+    "stockUnknown": "Check availability",
     "engravable": "Engraving up to {maxChars} characters",
     "specTitle": "Specification",
     "care": "Care",

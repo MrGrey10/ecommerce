@@ -28,6 +28,7 @@
     "outOfStock": "Немає в наявності",
     "madeToOrder": "Виготовимо за {days} днів",
     "checkingStock": "Перевіряємо наявність",
+    "stockUnknown": "Перевірте наявність",
     "engravable": "Можливе гравіювання до {maxChars} символів",
     "specTitle": "Характеристики",
     "care": "Догляд",
