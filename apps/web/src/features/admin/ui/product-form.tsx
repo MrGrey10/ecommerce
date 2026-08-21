@@ -10,6 +10,10 @@ import type { AdminRevision } from '@/shared/admin/client';
 import { RichTextField } from './rich-text-field';
 import { MediaPicker } from './media-picker';
 import { VariantGrid } from './variant-grid-editor';
+import { SpecsField } from './specs-field';
+import { StonesField } from './stones-field';
+import { EngravingField } from './engraving-field';
+import { SeoField } from './seo-field';
 import { RevisionList } from './revision-list';
 
 const COLORS: MetalColor[] = ['white', 'yellow', 'red'];
@@ -303,6 +307,29 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
         <section className="space-y-4">
           <h2 className="font-display text-2xl">Media</h2>
           <MediaPicker images={draft.images} onChange={(images) => patch({ images })} />
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="font-display text-2xl">Details</h2>
+          <SpecsField
+            specs={{
+              coating: draft.coating,
+              dimensionsMm: draft.dimensionsMm,
+              subtype: draft.subtype,
+              gender: draft.gender,
+            }}
+            onChange={(changes) => patch(changes)}
+          />
+          <StonesField stones={draft.stones} onChange={(stones) => patch({ stones })} />
+          <EngravingField
+            engraving={draft.engraving}
+            onChange={(engraving) => patch({ engraving })}
+          />
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="font-display text-2xl">Search</h2>
+          <SeoField seo={draft.seo} onChange={(seo) => patch({ seo })} />
         </section>
       </div>
 
