@@ -1,11 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import type { LexicalDoc, MetalColor, ProductDraftInput, VariantInput } from '@art-mento/shared-types';
 import { productDraftInputSchema } from '@art-mento/shared-types';
 import { publish, restoreRevision, saveProduct } from '@/features/admin/actions';
 import { buildVariantGrid } from '@/features/admin/model/variant-grid';
+import { Autosave, type AutosaveState } from '@/features/admin/model/autosave';
 import type { AdminRevision } from '@/shared/admin/client';
 import { RichTextField } from './rich-text-field';
 import { MediaPicker } from './media-picker';
@@ -32,6 +33,13 @@ interface Props {
 const field = 'mt-2 w-full rounded-sm border border-ink-300 px-3 py-2 text-sm focus:border-ink-900';
 const label = 'block';
 const legend = 'type-micro text-ink-600';
+const AUTOSAVE_DELAY_MS = 1200;
+
+const AUTOSAVE_LABEL: Record<AutosaveState, string> = {
+  saving: 'Saving the draft…',
+  saved: 'Draft saved',
+  failed: 'The draft did not save',
+};
 
 export function ProductForm({ productId, initial, status, revisions, previewUrl }: Props) {
   const router = useRouter();
@@ -42,6 +50,22 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [autosaveState, setAutosaveState] = useState<AutosaveState | null>(null);
+
+  const [autosave] = useState(
+    () =>
+      new Autosave<ProductDraftInput>({
+        delayMs: AUTOSAVE_DELAY_MS,
+        save: (payload) => saveProduct(productId, payload),
+        onState: (state, failure) => {
+          setAutosaveState(state);
+
+          if (state === 'failed') {
+            setError(failure ?? 'the autosave failed');
+          }
+        },
+      }),
+  );
 
   const patch = (changes: Partial<ProductDraftInput>) => setDraft((current) => ({ ...current, ...changes }));
 
@@ -50,6 +74,16 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
 
     return parsed.success ? [] : parsed.error.issues.map((issue) => `${issue.path.map(String).join('.')}: ${issue.message}`);
   }, [draft]);
+
+  useEffect(() => {
+    if (!productId || issues.length > 0) {
+      return;
+    }
+
+    autosave.schedule({ status, payload: draft });
+  }, [autosave, draft, issues.length, productId, status]);
+
+  useEffect(() => () => autosave.cancel(), [autosave]);
 
   const regenerateVariants = (colors: MetalColor[], nextSizes: string[]) => {
     patch({
@@ -337,6 +371,9 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
         <div className="rounded-sm border border-ink-300/60 p-4">
           <p className="type-micro text-ink-600">Status</p>
           <p className="mt-1 font-display text-xl">{status}</p>
+          {status === 'draft' && autosaveState ? (
+            <p className="mt-1 type-micro text-ink-600">{AUTOSAVE_LABEL[autosaveState]}</p>
+          ) : null}
 
           <div className="mt-4 space-y-2">
             <button

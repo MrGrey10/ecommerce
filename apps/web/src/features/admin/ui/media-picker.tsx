@@ -1,11 +1,11 @@
 'use client';
 
-import Image from 'next/image';
 import { useState } from 'react';
 import type { ProductImageInput } from '@art-mento/shared-types';
 import { finishUpload, startUpload } from '@/features/admin/actions';
 import { cdnUrl } from '@/shared/lib/cdn';
 import { readImageFile, sha256 } from '@/features/admin/model/upload';
+import { FocalPicker } from './focal-picker';
 
 interface Props {
   images: ProductImageInput[];
@@ -63,7 +63,6 @@ export function MediaPicker({ images, onChange }: Props) {
         {
           assetId: presigned.assetId,
           alt: { uk: file.name, en: file.name },
-          focal: { x: 0.5, y: 0.5 },
           order: images.length,
         },
       ]);
@@ -108,11 +107,22 @@ export function MediaPicker({ images, onChange }: Props) {
 
             return (
               <li key={image.assetId} className="space-y-2">
-                <div className="relative aspect-[3/4] overflow-hidden rounded-sm bg-sand-100">
-                  {key ? (
-                    <Image src={cdnUrl(key)} alt={image.alt.en} fill sizes="200px" className="object-cover" />
-                  ) : null}
-                </div>
+                {key ? (
+                  <FocalPicker
+                    src={cdnUrl(key)}
+                    alt={image.alt.en}
+                    focal={image.focal}
+                    onChange={(focal) =>
+                      onChange(
+                        images.map((candidate, position) =>
+                          position === index ? { ...candidate, focal } : candidate,
+                        ),
+                      )
+                    }
+                  />
+                ) : (
+                  <div className="relative aspect-[3/4] overflow-hidden rounded-sm bg-sand-100" />
+                )}
                 <input
                   value={image.alt.uk}
                   onChange={(event) =>
