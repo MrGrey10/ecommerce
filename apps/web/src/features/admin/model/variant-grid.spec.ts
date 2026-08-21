@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildVariantGrid, suggestSku } from './variant-grid';
+import type { MetalColor } from '@art-mento/shared-types';
 
 const existing = [
   { sku: 'AM-RING-585-W17', metalColor: 'white' as const, size: '17', priceUah: 4599000, order: 0 },
