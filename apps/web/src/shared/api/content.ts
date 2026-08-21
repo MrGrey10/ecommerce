@@ -62,13 +62,25 @@ export const getProduct = (slug: string): Promise<ProductDetail | null> =>
     next: { tags: [CATALOG_TAG, `product:${slug}`], revalidate: CATALOG_REVALIDATE_SECONDS },
   });
 
-export const getDraftProduct = (id: string, token: string): Promise<ProductDetail | null> =>
-  request<ProductDetail>(
-    `/content/preview/products/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`,
-    { cache: 'no-store' },
-  );
+export const getDraftProduct = async (
+  id: string,
+  token: string,
+): Promise<ProductDetail | null> => {
+  try {
+    return await request<ProductDetail>(
+      `/content/preview/products/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`,
+      { cache: 'no-store' },
+    );
+  } catch (error) {
+    if (error instanceof ContentApiError && error.status === 401) {
+      return null;
+    }
 
-export const getPreviewProduct = async (): Promise<ProductDetail | null> => {
+    throw error;
+  }
+};
+
+export const getPreviewProduct = async (slug: string): Promise<ProductDetail | null> => {
   const { cookies, draftMode } = await import('next/headers');
   const draft = await draftMode();
 
@@ -84,7 +96,9 @@ export const getPreviewProduct = async (): Promise<ProductDetail | null> => {
     return null;
   }
 
-  return getDraftProduct(target.id, target.token);
+  const previewed = await getDraftProduct(target.id, target.token);
+
+  return previewed?.slug === slug ? previewed : null;
 };
 
 export const getAvailability = async (skus: string[]): Promise<Availability[]> => {

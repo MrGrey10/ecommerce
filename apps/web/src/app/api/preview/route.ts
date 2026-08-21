@@ -3,10 +3,9 @@ import {
   PREVIEW_COOKIE,
   encodePreviewTarget,
   isSafeProductPath,
+  previewTokenSecondsLeft,
   verifyPreviewToken,
 } from '@/shared/admin/preview';
-
-const PREVIEW_TTL_SECONDS = 60 * 30;
 
 export async function GET(request: Request): Promise<Response> {
   const secret = process.env.PREVIEW_SECRET;
@@ -50,7 +49,7 @@ export async function GET(request: Request): Promise<Response> {
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: PREVIEW_TTL_SECONDS,
+    maxAge: previewTokenSecondsLeft(token, secret),
   });
 
   return new Response(null, {

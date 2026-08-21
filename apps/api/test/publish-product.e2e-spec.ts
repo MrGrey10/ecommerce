@@ -90,6 +90,102 @@ describe('publishing content', () => {
     await appDataSource.destroy();
   });
 
+  it('drops the stock row of a variant an editor removed', async () => {
+    const kept = sku();
+    const dropped = sku();
+    const draft = input({
+      variants: [
+        {
+          sku: kept,
+          metalColor: 'white',
+          size: '17',
+          priceUah: 4599000,
+          order: 0,
+        },
+        {
+          sku: dropped,
+          metalColor: 'white',
+          size: '18',
+          priceUah: 4599000,
+          order: 1,
+        },
+      ],
+    } as Partial<ProductDraftInput>);
+    const { id } = await saveDraft.execute({ input: draft });
+    await publish.execute({ productId: id });
+
+    await saveDraft.execute({
+      productId: id,
+      input: {
+        ...draft,
+        variants: [
+          {
+            sku: kept,
+            metalColor: 'white',
+            size: '17',
+            priceUah: 4599000,
+            order: 0,
+          },
+        ],
+      } as ProductDraftInput,
+    });
+
+    const rows = await stockRows([kept, dropped]);
+    expect(rows.map((row) => row.sku)).toEqual([kept]);
+  });
+
+  it('gives a re-added sku a fresh count, never the count it had before', async () => {
+    const recycled = sku();
+    const draft = input({
+      variants: [
+        {
+          sku: recycled,
+          metalColor: 'white',
+          size: '17',
+          priceUah: 4599000,
+          order: 0,
+        },
+        {
+          sku: sku(),
+          metalColor: 'white',
+          size: '18',
+          priceUah: 4599000,
+          order: 1,
+        },
+      ],
+    } as Partial<ProductDraftInput>);
+    const { id } = await saveDraft.execute({ input: draft });
+    await publish.execute({ productId: id });
+    await query(
+      'UPDATE inventory.stock_item SET stock_count = 5 WHERE sku = $1',
+      [recycled],
+    );
+
+    const withoutRecycled = {
+      ...draft,
+      variants: draft.variants.filter((variant) => variant.sku !== recycled),
+    } as ProductDraftInput;
+    await saveDraft.execute({ productId: id, input: withoutRecycled });
+    await saveDraft.execute({ productId: id, input: draft });
+    await publish.execute({ productId: id });
+
+    const [row] = await stockRows([recycled]);
+    expect(row.stock_count).toBe(0);
+  });
+
+  it('refuses a product with no metal colour, even from raw sql', async () => {
+    await expect(
+      query(
+        `INSERT INTO content.product
+           (slug, status, name, type, metal, metal_colors, fineness, has_assay_mark,
+            average_weight_grams, shipping_weight_grams, tags, related_product_ids)
+         VALUES ($1, 'draft', '{"uk":"a","en":"a"}', 'ring', 'gold', '{}', '585', true,
+                 2.4, 60, '{}', '{}')`,
+        [`ring-${uniqueSuffix()}`],
+      ),
+    ).rejects.toThrow();
+  });
+
   it('creates a stock item per sku, at zero, when a product goes live', async () => {
     const draft = input();
     const { id } = await saveDraft.execute({ input: draft });

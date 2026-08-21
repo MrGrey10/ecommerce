@@ -15,6 +15,7 @@ const MAX_ATTEMPTS = 8;
 const BATCH_SIZE = 20;
 const BASE_BACKOFF_SECONDS = 5;
 const DRAIN_INTERVAL_MS = 5000;
+const DELIVERY_TIMEOUT_MS = 10000;
 const CONTENT_PUBLISHED = 'content.published';
 
 @Injectable()
@@ -76,6 +77,7 @@ export class OutboxPublisher {
             slug: row.payload.slug,
             skus: row.payload.skus,
           }),
+          signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),
         },
       );
 
@@ -104,7 +106,15 @@ export class OutboxPublisher {
     const attempts = row.attempts + 1;
     const delaySeconds = BASE_BACKOFF_SECONDS * 2 ** attempts;
 
-    this.logger.warn(`outbox ${row.id} attempt ${attempts} failed: ${reason}`);
+    if (attempts >= MAX_ATTEMPTS) {
+      this.logger.error(
+        `outbox ${row.id} (${row.name}) abandoned after ${attempts} attempts, last error: ${reason}. the storefront was not revalidated`,
+      );
+    } else {
+      this.logger.warn(
+        `outbox ${row.id} attempt ${attempts} failed: ${reason}`,
+      );
+    }
 
     await this.dataSource.query(
       `UPDATE system.outbox

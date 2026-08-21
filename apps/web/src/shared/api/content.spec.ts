@@ -1,5 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ContentApiError, getDraftProduct, getProduct, listProducts } from './content';
+import { ContentApiError, getDraftProduct, getPreviewProduct, getProduct, listProducts } from './content';
+
+const draftEnabled = { isEnabled: true };
+const previewCookie = { value: '' };
+
+vi.mock('next/headers', () => ({
+  draftMode: () => Promise.resolve(draftEnabled),
+  cookies: () => Promise.resolve({ get: () => previewCookie }),
+}));
+
+const previewTarget = (id: string, token: string) =>
+  Buffer.from(JSON.stringify({ id, token })).toString('base64url');
 
 interface RecordedCall {
   url: string;
@@ -23,6 +34,26 @@ describe('content client', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('treats an expired draft token as no draft, not an error', async () => {
+    reply = () => new Response('token expired', { status: 401 });
+
+    await expect(getDraftProduct('9c3f1b6e-0f6f-4c2e-9a1a-1a2b3c4d5e6f', 'stale')).resolves.toBeNull();
+  });
+
+  it('ignores a draft whose slug does not match the page being rendered', async () => {
+    previewCookie.value = previewTarget('9c3f1b6e-0f6f-4c2e-9a1a-1a2b3c4d5e6f', 'live');
+    reply = () => new Response(JSON.stringify({ slug: 'other-ring' }), { status: 200 });
+
+    await expect(getPreviewProduct('diamond-ring')).resolves.toBeNull();
+  });
+
+  it('returns the draft when its slug matches the page', async () => {
+    previewCookie.value = previewTarget('9c3f1b6e-0f6f-4c2e-9a1a-1a2b3c4d5e6f', 'live');
+    reply = () => new Response(JSON.stringify({ slug: 'diamond-ring' }), { status: 200 });
+
+    await expect(getPreviewProduct('diamond-ring')).resolves.toEqual({ slug: 'diamond-ring' });
   });
 
   it('lists products tagged for catalog revalidation', async () => {

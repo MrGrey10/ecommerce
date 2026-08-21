@@ -43,9 +43,23 @@ describe('content HTTP surface', () => {
     );
 
   const adminToken = () =>
-    token({ sub: 'admin-1', role: 'admin' }, process.env.NEXTAUTH_SECRET!);
+    token(
+      { sub: 'admin-1', role: 'admin', aud: 'api' },
+      process.env.NEXTAUTH_SECRET!,
+      '60s',
+    );
+  const sessionCookieToken = () =>
+    token(
+      { sub: 'admin-1', role: 'admin' },
+      process.env.NEXTAUTH_SECRET!,
+      '8h',
+    );
   const customerToken = () =>
-    token({ sub: 'buyer-1', role: 'customer' }, process.env.NEXTAUTH_SECRET!);
+    token(
+      { sub: 'buyer-1', role: 'customer', aud: 'api' },
+      process.env.NEXTAUTH_SECRET!,
+      '60s',
+    );
   const previewToken = (productId: string, expiresIn = '10m') =>
     token(
       { sub: productId, aud: 'preview' },
@@ -327,6 +341,59 @@ describe('content HTTP surface', () => {
       const response = await publish(id, 400);
 
       expect(asBody<ErrorBody>(response).error.code).toBe('VALIDATION_FAILED');
+    });
+
+    it('refuses the long-lived session cookie as an api bearer', async () => {
+      await http()
+        .get('/api/admin/content/products')
+        .set('authorization', `Bearer ${await sessionCookieToken()}`)
+        .expect(401);
+    });
+
+    it('refuses an api token that is older than its short life', async () => {
+      const stale = await token(
+        {
+          sub: 'admin-1',
+          role: 'admin',
+          aud: 'api',
+          iat: Math.floor(Date.now() / 1000) - 600,
+        },
+        process.env.NEXTAUTH_SECRET!,
+        '30m',
+      );
+
+      await http()
+        .get('/api/admin/content/products')
+        .set('authorization', `Bearer ${stale}`)
+        .expect(401);
+    });
+
+    it('rejects a malformed id as a bad request, not an internal error', async () => {
+      const response = await http()
+        .get('/api/admin/content/products/not-a-uuid')
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .expect(400);
+
+      expect(asBody<{ error: { code: string } }>(response).error.code).toBe(
+        'VALIDATION_FAILED',
+      );
+    });
+
+    it('rejects a malformed id on publish too', async () => {
+      await http()
+        .post('/api/admin/content/products/not-a-uuid/publish')
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .expect(400);
+    });
+
+    it('names its code when a request carries no token', async () => {
+      const response = await http()
+        .get('/api/admin/content/products')
+        .expect(401);
+
+      expect(asBody<{ error: { code: string } }>(response).error.code).toBe(
+        'UNAUTHORIZED',
+      );
     });
 
     it('answers 404 when publishing something that does not exist', async () => {

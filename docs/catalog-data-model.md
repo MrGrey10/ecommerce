@@ -88,7 +88,7 @@ Content tables next to `product`: `collection` (name, story, hero image, order),
 
 ## Drafts, revisions and preview
 
-- Every save writes a row into `content.productRevision` (full document snapshot, author, timestamp). Publishing points `product` at the new revision inside one transaction.
+- Every save writes a row into `content.productRevision` (full document snapshot, author, timestamp). There is no `currentRevisionId` pointer: `content.product` always holds the live document, and a revision is history, not the source the storefront reads.
 - `product.publishedHash` is a stable hash of the published content. Publishing compares it with the hash of the current document: different means the storefront tags get purged, identical means the publish is a no-op. Without it, a republish after an edit could not tell whether anything actually changed, because the aggregate is loaded fresh on every request.
 - `status: draft` documents are invisible to storefront queries. They are readable through the preview endpoint with a signed token, which Next.js draft mode uses.
 - Revisions are our content history and our undo. They are in the nightly `pg_dump`, so content and orders restore together to the same moment. See [[deployment-platform]].
@@ -124,6 +124,8 @@ orders.orderItem {                    // price copy. We never read the price fro
 ```
 
 A new variant creates its `stockItem` row in the publish transaction, with `stockCount: 0`. There is nothing to sync afterwards and nothing to drift.
+
+Removing a variant deletes its `stockItem` row in the same transaction as the save, unless something is reserved against it. Deleting beats keeping the row: skus are generated from metal colour and size, so an editor who removes a variant and re-adds it later would otherwise inherit the old count and oversell rings that were never counted. The price of that choice is that stock numbers for a removed variant are gone, and an operator re-enters them.
 
 We keep `specSnapshot` because ПКМУ №460 requires alloy, проба, mass, size and stone data on sale documents. Content can change after the sale, so the order must show what the buyer actually bought.
 

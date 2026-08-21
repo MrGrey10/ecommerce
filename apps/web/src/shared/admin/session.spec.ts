@@ -1,3 +1,4 @@
+import jwt from 'jsonwebtoken';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adminApiToken, createSessionCookie, readSession } from './session';
 
@@ -11,7 +12,10 @@ describe('admin session', () => {
   it('issues a cookie that reads back as an admin session', () => {
     const cookie = createSessionCookie('editor@artmento.com');
 
-    expect(readSession(cookie.value)).toMatchObject({ sub: 'editor@artmento.com', role: 'admin' });
+    expect(readSession(cookie.value)).toMatchObject({
+      sub: 'editor@artmento.com',
+      role: 'admin',
+    });
   });
 
   it('marks the cookie httpOnly, same-site and path-scoped', () => {
@@ -35,10 +39,28 @@ describe('admin session', () => {
   });
 
   it('mints a short-lived api token carrying the admin role', () => {
-    const token = adminApiToken('editor@artmento.com');
-    const claims = readSession(token);
+    const payload = jwt.verify(adminApiToken('editor@artmento.com'), SECRET, {
+      algorithms: ['HS256'],
+      audience: 'api',
+    }) as jwt.JwtPayload;
 
-    expect(claims).toMatchObject({ sub: 'editor@artmento.com', role: 'admin' });
+    expect(payload.sub).toBe('editor@artmento.com');
+    expect(payload.role).toBe('admin');
+    expect(payload.exp! - payload.iat!).toBeLessThanOrEqual(60);
+  });
+
+  it('refuses an api token as a session cookie, so the cookie is the only session', () => {
+    expect(readSession(adminApiToken('editor@artmento.com'))).toBeNull();
+  });
+
+  it('refuses a non-admin role', () => {
+    const customer = jwt.sign({ role: 'customer' }, SECRET, {
+      algorithm: 'HS256',
+      subject: 'buyer-1',
+      expiresIn: 60,
+    });
+
+    expect(readSession(customer)).toBeNull();
   });
 
   it('fails loudly when no secret is configured rather than issuing an unsigned session', () => {

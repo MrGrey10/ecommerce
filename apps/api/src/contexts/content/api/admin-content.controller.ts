@@ -8,6 +8,7 @@ import {
   Post,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   productDraftInputSchema,
@@ -38,12 +39,12 @@ export class AdminContentController {
   }
 
   @Get(':id')
-  byId(@Param('id') id: string) {
+  byId(@Param('id', ParseUUIDPipe) id: string) {
     return this.products.findAnyById(id);
   }
 
   @Get(':id/revisions')
-  revisions(@Param('id') id: string) {
+  revisions(@Param('id', ParseUUIDPipe) id: string) {
     return this.products.listRevisions(id);
   }
 
@@ -53,18 +54,21 @@ export class AdminContentController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body(draftPipe) input: ProductDraftInput) {
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(draftPipe) input: ProductDraftInput,
+  ) {
     return this.saveDraft.execute({ productId: id, input });
   }
 
   @Post(':id/publish')
   @HttpCode(200)
-  publish(@Param('id') id: string) {
+  publish(@Param('id', ParseUUIDPipe) id: string) {
     return this.publishProduct.execute({ productId: id });
   }
 
   @Post(':id/preview-token')
-  previewToken(@Param('id') id: string) {
+  previewToken(@Param('id', ParseUUIDPipe) id: string) {
     return { token: this.tokens.signPreviewToken(id), expiresInSeconds: 600 };
   }
 }

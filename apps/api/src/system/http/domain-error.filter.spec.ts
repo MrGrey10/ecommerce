@@ -1,7 +1,10 @@
 import {
   ArgumentsHost,
   BadRequestException,
+  ConflictException,
   NotFoundException,
+  PayloadTooLargeException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { DomainErrorFilter } from './domain-error.filter';
@@ -38,6 +41,27 @@ describe('DomainErrorFilter', () => {
   beforeEach(() => {
     captured = { status: 0, body: { error: { code: '', message: '' } } };
     jest.spyOn(filter['logger'], 'error').mockImplementation(() => undefined);
+  });
+
+  it('gives a 401 its own code, so the client can ask for a new sign-in', () => {
+    filter.catch(new UnauthorizedException('token expired'), hostFor(captured));
+
+    expect(captured.status).toBe(401);
+    expect(captured.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('reports a too-large body as a validation failure, not an internal error', () => {
+    filter.catch(new PayloadTooLargeException(), hostFor(captured));
+
+    expect(captured.status).toBe(413);
+    expect(captured.body.error.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('does not guess a code for a conflict it cannot tell apart', () => {
+    filter.catch(new ConflictException('stock ran out'), hostFor(captured));
+
+    expect(captured.status).toBe(409);
+    expect(captured.body.error.code).toBe('CONFLICT');
   });
 
   it('maps a domain not-found to 404 with its code', () => {

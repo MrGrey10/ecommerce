@@ -45,6 +45,8 @@ describe('OutboxPublisher', () => {
     return row;
   };
 
+  const realFetch = global.fetch;
+
   beforeAll(async () => {
     await appDataSource.initialize();
   });
@@ -59,6 +61,10 @@ describe('OutboxPublisher', () => {
       return Promise.resolve(respond());
     }) as unknown as typeof fetch;
     publisher = new OutboxPublisher(appDataSource, config);
+  });
+
+  afterEach(() => {
+    global.fetch = realFetch;
   });
 
   afterAll(async () => {
@@ -175,6 +181,50 @@ describe('OutboxPublisher', () => {
 
     expect(calls).toHaveLength(0);
     expect((await rowById(row.id)).sent_at).toBeNull();
+  });
+
+  it('gives the revalidation request a deadline so one hung web app cannot stall the queue', async () => {
+    const row = await addEvent({
+      productId: 'p1',
+      slug: 'ring-hang',
+      skus: [],
+    });
+    let seenSignal: AbortSignal | undefined;
+    global.fetch = ((url: string, init: RequestInit) => {
+      seenSignal = init.signal ?? undefined;
+
+      return new Promise<Response>((resolve, reject) => {
+        init.signal?.addEventListener('abort', () =>
+          reject(new Error('The operation was aborted')),
+        );
+        setTimeout(() => resolve(new Response('{}', { status: 200 })), 30_000);
+      });
+    }) as unknown as typeof fetch;
+
+    await publisher.drain();
+
+    expect(seenSignal).toBeInstanceOf(AbortSignal);
+    const after = await rowById(row.id);
+    expect(after.sent_at).toBeNull();
+    expect(after.attempts).toBe(1);
+  }, 20_000);
+
+  it('says so once when a row is abandoned, rather than losing it in silence', async () => {
+    const row = await addEvent({
+      productId: 'p1',
+      slug: 'ring-dead',
+      skus: [],
+    });
+    await query('UPDATE system.outbox SET attempts = 7 WHERE id = $1', [
+      row.id,
+    ]);
+    respond = () => new Response('no', { status: 500 });
+    const abandoned = jest.spyOn(publisher['logger'], 'error');
+
+    await publisher.drain();
+
+    expect((await rowById(row.id)).attempts).toBe(8);
+    expect(abandoned).toHaveBeenCalledWith(expect.stringContaining(row.id));
   });
 
   it('drains several rows in one pass, oldest first', async () => {

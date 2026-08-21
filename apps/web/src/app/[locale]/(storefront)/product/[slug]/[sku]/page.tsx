@@ -7,7 +7,7 @@ import { asLocale } from '@/shared/lib/locale';
 import { getPreviewProduct, getProduct, listProducts } from '@/shared/api/content';
 import { pickLocalized } from '@/shared/lib/localized';
 import { discountPercent, formatUah } from '@/shared/lib/money';
-import { breadcrumbJsonLd, productJsonLd } from '@/shared/lib/jsonld';
+import { breadcrumbJsonLd, jsonLdScript, productJsonLd } from '@/shared/lib/jsonld';
 import { RichText } from '@/shared/richtext/serializer';
 import { Badge } from '@/shared/ui/badge';
 import { Gallery } from '@/features/product/ui/gallery';
@@ -30,7 +30,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { locale: rawLocale, slug, sku } = await params;
   const locale = asLocale(rawLocale);
-  const draft = await getPreviewProduct();
+  const draft = await getPreviewProduct(slug);
   const product = draft ?? (await getProduct(slug));
 
   if (!product) {
@@ -66,7 +66,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
   const locale = asLocale(rawLocale);
   setRequestLocale(locale);
 
-  const draft = await getPreviewProduct();
+  const draft = await getPreviewProduct(slug);
   const product = draft ?? (await getProduct(slug));
 
   if (!product) {
@@ -164,7 +164,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
+          __html: jsonLdScript(
             productJsonLd({ product, variant, locale, name, url: productUrl }),
           ),
         }}
@@ -172,7 +172,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
+          __html: jsonLdScript(
             breadcrumbJsonLd({
               locale,
               shopUrl: `/${locale}/shop`,

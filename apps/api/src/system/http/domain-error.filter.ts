@@ -28,9 +28,22 @@ const STATUS_BY_CODE: Record<string, HttpStatus> = {
   PRICE_CHANGED: HttpStatus.CONFLICT,
   STOCK_INSUFFICIENT: HttpStatus.CONFLICT,
   NOT_FOUND: HttpStatus.NOT_FOUND,
+  UNAUTHORIZED: HttpStatus.UNAUTHORIZED,
   FORBIDDEN: HttpStatus.FORBIDDEN,
   RATE_LIMITED: HttpStatus.TOO_MANY_REQUESTS,
   INTERNAL: HttpStatus.INTERNAL_SERVER_ERROR,
+};
+
+const CODE_BY_STATUS: Record<number, string> = {
+  [HttpStatus.BAD_REQUEST]: 'VALIDATION_FAILED',
+  [HttpStatus.UNAUTHORIZED]: 'UNAUTHORIZED',
+  [HttpStatus.FORBIDDEN]: 'FORBIDDEN',
+  [HttpStatus.NOT_FOUND]: 'NOT_FOUND',
+  [HttpStatus.CONFLICT]: 'CONFLICT',
+  [HttpStatus.PAYLOAD_TOO_LARGE]: 'VALIDATION_FAILED',
+  [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: 'VALIDATION_FAILED',
+  [HttpStatus.TOO_MANY_REQUESTS]: 'RATE_LIMITED',
+  [HttpStatus.SERVICE_UNAVAILABLE]: 'SERVICE_UNAVAILABLE',
 };
 
 @Catch()
@@ -114,10 +127,6 @@ export class DomainErrorFilter implements ExceptionFilter {
   }
 
   private codeForStatus(status: number): string {
-    const found = Object.entries(STATUS_BY_CODE).find(
-      ([, mapped]) => Number(mapped) === Number(status),
-    );
-
-    return found?.[0] ?? 'INTERNAL';
+    return CODE_BY_STATUS[status] ?? 'INTERNAL';
   }
 }

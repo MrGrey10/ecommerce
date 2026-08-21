@@ -32,6 +32,25 @@ describe('GET /api/preview', () => {
     process.env.PREVIEW_SECRET = SECRET;
   });
 
+  it('lets the cookie die with the token, never outlive it', async () => {
+    const response = await get(
+      `?id=${PRODUCT_ID}&token=${token()}&slug=ring&sku=AM-1`,
+    );
+
+    expect(response.status).toBe(307);
+    expect(cookieSet).toHaveBeenCalledTimes(1);
+    const { maxAge } = cookieSet.mock.calls[0][0] as { maxAge: number };
+    expect(maxAge).toBeGreaterThan(0);
+    expect(maxAge).toBeLessThanOrEqual(600);
+  });
+
+  it('refuses a preview target with no sku, rather than 500ing later', async () => {
+    const response = await get(`?id=${PRODUCT_ID}&token=${token()}&slug=ring&sku=`);
+
+    expect(response.status).toBe(400);
+    expect(enable).not.toHaveBeenCalled();
+  });
+
   it('refuses a request with no token', async () => {
     const response = await get(`?id=${PRODUCT_ID}&slug=ring&sku=AM-1`);
 

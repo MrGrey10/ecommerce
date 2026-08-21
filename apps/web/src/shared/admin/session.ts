@@ -20,8 +20,15 @@ const secret = (): string => {
   return value;
 };
 
-const sign = (subject: string, expiresIn: number): string =>
-  jwt.sign({ role: 'admin' }, secret(), { algorithm: 'HS256', subject, expiresIn });
+export const API_AUDIENCE = 'api';
+
+const sign = (subject: string, expiresIn: number, audience?: string): string =>
+  jwt.sign({ role: 'admin' }, secret(), {
+    algorithm: 'HS256',
+    subject,
+    expiresIn,
+    ...(audience ? { audience } : {}),
+  });
 
 export const createSessionCookie = (subject: string) => ({
   name: ADMIN_COOKIE,
@@ -43,7 +50,12 @@ export const readSession = (token: string | undefined): AdminClaims | null => {
   try {
     const payload = jwt.verify(token, secret(), { algorithms: ['HS256'] });
 
-    if (typeof payload === 'string' || payload.role !== 'admin' || typeof payload.sub !== 'string') {
+    if (
+      typeof payload === 'string' ||
+      payload.aud !== undefined ||
+      payload.role !== 'admin' ||
+      typeof payload.sub !== 'string'
+    ) {
       return null;
     }
 
@@ -53,4 +65,5 @@ export const readSession = (token: string | undefined): AdminClaims | null => {
   }
 };
 
-export const adminApiToken = (subject: string): string => sign(subject, API_TOKEN_TTL_SECONDS);
+export const adminApiToken = (subject: string): string =>
+  sign(subject, API_TOKEN_TTL_SECONDS, API_AUDIENCE);
