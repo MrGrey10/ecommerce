@@ -20,6 +20,9 @@ import { PublishProductHandler } from './application/commands/publish-product.ha
 import { RestoreRevisionHandler } from './application/commands/restore-revision.handler';
 import { RequestUploadHandler } from './application/commands/request-upload.handler';
 import { RegisterAssetHandler } from './application/commands/register-asset.handler';
+import { DeleteAssetHandler } from './application/commands/delete-asset.handler';
+import { UpdateAssetAltHandler } from './application/commands/update-asset-alt.handler';
+import { MediaReadQuery } from './application/queries/media-read.query';
 import { MEDIA_STORAGE } from './domain/ports/media-storage.port';
 import { PRODUCT_REPOSITORIES } from './domain/repositories/product.repository';
 import { TypeOrmProductRepositoryFactory } from './infrastructure/db/product-repository.factory';
@@ -71,6 +74,9 @@ import { S3MediaStorage } from './infrastructure/adapters/r2/s3-media-storage.ad
     RestoreRevisionHandler,
     RequestUploadHandler,
     RegisterAssetHandler,
+    DeleteAssetHandler,
+    UpdateAssetAltHandler,
+    MediaReadQuery,
   ],
   exports: [
     ProductReadQuery,

@@ -6,3 +6,4 @@ export * from './slug-taken.error';
 export * from './product-not-found.error';
 export * from './asset-not-found.error';
 export * from './asset-object-missing.error';
+export * from './asset-in-use.error';

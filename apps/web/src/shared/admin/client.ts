@@ -145,6 +145,37 @@ export const adminGetProduct = (subject: string, id: string) =>
 export const adminListRevisions = (subject: string, id: string) =>
   call<AdminRevision[]>(`/admin/content/products/${id}/revisions`, { subject, method: 'GET' });
 
+export interface AdminAsset {
+  id: string;
+  key: string;
+  mime: string;
+  width: number | null;
+  height: number | null;
+  bytes: number;
+  lqip: string | null;
+  alt: { uk: string; en: string } | null;
+  ready: boolean;
+  createdAt: string;
+  referenceCount: number;
+}
+
+export const adminListAssets = (subject: string) =>
+  call<AdminAsset[]>('/admin/media', { subject, method: 'GET' });
+
+export const adminUpdateAssetAlt = (
+  subject: string,
+  id: string,
+  alt: { uk: string; en: string },
+) =>
+  call<{ id: string; alt: { uk: string; en: string } }>(`/admin/media/${id}`, {
+    subject,
+    method: 'PATCH',
+    body: JSON.stringify({ alt }),
+  });
+
+export const adminDeleteAsset = (subject: string, id: string) =>
+  call<void>(`/admin/media/${id}`, { subject, method: 'DELETE' });
+
 export const adminRestoreRevision = (
   subject: string,
   id: string,

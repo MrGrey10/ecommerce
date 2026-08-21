@@ -4,7 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { productDraftInputSchema, type ProductDraftInput } from '@art-mento/shared-types';
 import {
   AdminApiError,
+  adminDeleteAsset,
+  adminListAssets,
   adminRestoreRevision,
+  adminUpdateAssetAlt,
   createProduct,
   publishProduct,
   registerAsset,
@@ -51,6 +54,43 @@ export const saveProduct = async (
     revalidatePath('/admin');
 
     return { ok: true, data: { id: saved.id } };
+  } catch (error) {
+    return failure(error);
+  }
+};
+
+export const listAssets = async () => {
+  const claims = await requireAdmin();
+
+  return adminListAssets(claims.sub);
+};
+
+export const setAssetAlt = async (
+  id: string,
+  alt: { uk: string; en: string },
+): Promise<ActionResult> => {
+  const claims = await requireAdmin();
+
+  try {
+    await adminUpdateAssetAlt(claims.sub, id, alt);
+
+    revalidatePath('/admin/media');
+
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+};
+
+export const deleteAsset = async (id: string): Promise<ActionResult> => {
+  const claims = await requireAdmin();
+
+  try {
+    await adminDeleteAsset(claims.sub, id);
+
+    revalidatePath('/admin/media');
+
+    return { ok: true };
   } catch (error) {
     return failure(error);
   }

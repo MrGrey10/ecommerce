@@ -53,9 +53,10 @@ export class RestoreRevisionHandler {
         throw new ProductNotFoundError(revisionId);
       }
 
-      const { status, ...props } = rows[0].snapshot;
+      const snapshot: Record<string, unknown> = { ...rows[0].snapshot };
+      delete snapshot.status;
 
-      product.update(props as ProductDraftInput);
+      product.update(snapshot as unknown as ProductDraftInput);
       await repository.save(product);
 
       return {

@@ -509,6 +509,87 @@ describe('content HTTP surface', () => {
         .expect(400);
     });
 
+    it('lists the assets an editor can pick from, newest first', async () => {
+      const response = await http()
+        .get('/api/admin/media')
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .expect(200);
+
+      const assets = asBody<
+        {
+          id: string;
+          key: string;
+          createdAt: string;
+          referenceCount: number;
+        }[]
+      >(response);
+
+      expect(assets.length).toBeGreaterThan(0);
+      expect(assets[0].key).toBeDefined();
+      const stamps = assets.map((asset) => asset.createdAt);
+      expect([...stamps].sort().reverse()).toEqual(stamps);
+    });
+
+    it('renames the alt text of an asset, per locale', async () => {
+      const response = await http()
+        .get('/api/admin/media')
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .expect(200);
+      const target = asBody<{ id: string }[]>(response)[0];
+
+      const updated = await http()
+        .patch(`/api/admin/media/${target.id}`)
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .send({ alt: { uk: 'Каблучка на білому тлі', en: 'Ring on white' } })
+        .expect(200);
+
+      expect(asBody<{ alt: { uk: string } }>(updated).alt.uk).toBe(
+        'Каблучка на білому тлі',
+      );
+    });
+
+    it('refuses to delete an asset a product still uses', async () => {
+      const created = await createDraft({});
+      const usedAssetId = created.body.images[0].assetId;
+
+      const response = await http()
+        .delete(`/api/admin/media/${usedAssetId}`)
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .expect(409);
+
+      expect(asBody<ErrorBody>(response).error.code).toBe('CONFLICT');
+    });
+
+    it('deletes an asset nothing references', async () => {
+      const requested = await http()
+        .post('/api/admin/media/upload-url')
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .send({ mime: 'image/jpeg', bytes: 120_000, checksum: 'f'.repeat(64) })
+        .expect(201);
+      const assetId = asBody<UploadBody>(requested).assetId;
+
+      await http()
+        .delete(`/api/admin/media/${assetId}`)
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .expect(204);
+
+      const after = await http()
+        .get('/api/admin/media')
+        .set('authorization', `Bearer ${await adminToken()}`)
+        .expect(200);
+
+      expect(
+        asBody<{ id: string }[]>(after).map((asset) => asset.id),
+      ).not.toContain(assetId);
+    });
+
+    it('refuses a delete from a caller who is not an admin', async () => {
+      await http()
+        .delete('/api/admin/media/00000000-0000-0000-0000-000000000000')
+        .set('authorization', `Bearer ${await customerToken()}`)
+        .expect(403);
+    });
+
     it('refuses media writes without the admin role', async () => {
       await http()
         .post('/api/admin/media/upload-url')

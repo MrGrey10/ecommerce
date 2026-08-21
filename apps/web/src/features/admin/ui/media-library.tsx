@@ -1,20 +1,22 @@
 'use client';
 
-import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { finishUpload, startUpload } from '@/features/admin/actions';
-import { cdnUrl } from '@/shared/lib/cdn';
+import {
+  deleteAsset,
+  finishUpload,
+  setAssetAlt,
+  startUpload,
+} from '@/features/admin/actions';
 import { readImageFile, sha256 } from '@/features/admin/model/upload';
+import { AssetGrid, type GridAsset } from './asset-grid';
 
-interface Uploaded {
-  assetId: string;
-  key: string;
-  width: number;
-  height: number;
+interface Props {
+  assets: GridAsset[];
 }
 
-export function MediaLibrary() {
-  const [uploaded, setUploaded] = useState<Uploaded[]>([]);
+export function MediaLibrary({ assets }: Props) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,10 +55,7 @@ export function MediaLibrary() {
         throw new Error(finished.message ?? 'the asset could not be registered');
       }
 
-      setUploaded((current) => [
-        { assetId: presigned.assetId, key: presigned.key, width: measured.width, height: measured.height },
-        ...current,
-      ]);
+      router.refresh();
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : 'the upload failed');
     } finally {
@@ -87,23 +86,27 @@ export function MediaLibrary() {
 
       {error ? <p className="text-sm text-sale">{error}</p> : null}
 
-      {uploaded.length === 0 ? (
-        <p className="text-sm text-ink-600">Uploads from this session appear here.</p>
-      ) : (
-        <ul className="grid grid-cols-2 gap-6 sm:grid-cols-4">
-          {uploaded.map((asset) => (
-            <li key={asset.assetId} className="space-y-2">
-              <div className="relative aspect-[3/4] overflow-hidden rounded-sm bg-sand-100">
-                <Image src={cdnUrl(asset.key)} alt="" fill sizes="240px" className="object-cover" />
-              </div>
-              <p className="type-micro text-ink-600">
-                {asset.width}×{asset.height}
-              </p>
-              <p className="break-all text-xs text-ink-300">{asset.key}</p>
-            </li>
-          ))}
-        </ul>
-      )}
+      <AssetGrid
+        assets={assets}
+        onDelete={(assetId) =>
+          deleteAsset(assetId).then((result) => {
+            if (result.ok) {
+              router.refresh();
+            }
+
+            return result;
+          })
+        }
+        onAltChange={(assetId, alt) =>
+          setAssetAlt(assetId, alt).then((result) => {
+            if (result.ok) {
+              router.refresh();
+            }
+
+            return result;
+          })
+        }
+      />
     </div>
   );
 }
