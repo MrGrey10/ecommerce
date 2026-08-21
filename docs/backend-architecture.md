@@ -16,10 +16,10 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 | Shape | one modular monolith, one container. No microservices |
 | Database | PostgreSQL 16, TypeORM 0.3, migrations only. `synchronize` always off |
 | Cache, sessions, carts | Redis 7 |
-| Validation | `class-validator` DTOs at the edge, Zod for env and event payloads |
+| Validation | Zod everywhere: the shared contracts validate request bodies at the edge, and env and event payloads too. One schema per shape, shared with the web forms, beats a second validator at the same edge |
 | Config | `@nestjs/config` plus `apiEnvSchema.parse(process.env)` at boot |
 | Tests | Jest unit tests, supertest e2e, written first |
-| Auth | `/admin` signs in against the web app, which sets an httpOnly cookie and mints a short-lived API token per request. The API verifies that token and its `role`. No NextAuth in the tree |
+| Auth | `/admin` signs in against the web app, which sets an httpOnly session cookie and mints a one-minute API token per request, carrying `aud: api`. The API accepts only that audience, and only within two minutes of issue, so the session cookie is useless as a bearer. No NextAuth in the tree |
 
 ## Patterns we adopt
 
@@ -38,7 +38,7 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 | Data Mapper | `infrastructure/db/mappers/*.mapper.ts` | ORM entity is not the domain object |
 | Domain Service | `domain/services/` | rules that span aggregates, e.g. carrier choice by country |
 | Domain Error + codes | `domain/errors/` plus codes in `common/` | one error format for the whole API |
-| Unit of Work | `@Transactional()` around command handlers | order plus reservations commit together or not at all |
+| Unit of Work | `dataSource.transaction(...)` around a command handler's body | order plus reservations commit together or not at all. An explicit callback keeps the boundary visible at the call site; a decorator would hide it in an AsyncLocalStorage context |
 | Command / Query split | `application/commands/` vs `application/queries/` | writes go through the domain. Reads may query SQL directly |
 | Transactional Outbox | `outbox` table, `OutboxPublisher` worker | a payment webhook must never lose the confirmation email |
 | Inbox / Idempotent Consumer | `processed_events` table, dedupe by `event.id` | providers retry. Handlers must be safe to run twice |
@@ -162,7 +162,7 @@ The redirect back from a provider is only a hint. The webhook is the truth.
 { "error": { "code": "STOCK_INSUFFICIENT", "message": "…", "details": { "sku": "119232720201" } } }
 ```
 
-Domain errors carry the code. A global filter maps them to HTTP status. Codes are a closed list: `VALIDATION_FAILED`, `PRICE_CHANGED`, `STOCK_INSUFFICIENT`, `PAYMENT_DECLINED`, `SHIPPING_UNAVAILABLE`, `NOT_FOUND`, `FORBIDDEN`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, `INTERNAL`. A database that refuses the connection becomes `SERVICE_UNAVAILABLE` with a `503`, not a `500`: browsing keeps working from static pages and the client can tell a broken shop from a broken request. The frontend translates the code and never reads the message text. No stack trace or SQL text ever reaches a client.
+Domain errors carry the code. A global filter maps them to HTTP status. Codes are a closed list: `VALIDATION_FAILED`, `PRICE_CHANGED`, `STOCK_INSUFFICIENT`, `CONFLICT`, `PAYMENT_DECLINED`, `SHIPPING_UNAVAILABLE`, `NOT_FOUND`, `UNAUTHORIZED`, `FORBIDDEN`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, `INTERNAL`. A database that refuses the connection becomes `SERVICE_UNAVAILABLE` with a `503`, not a `500`: browsing keeps working from static pages and the client can tell a broken shop from a broken request. The frontend translates the code and never reads the message text. No stack trace or SQL text ever reaches a client.
 
 ## API surface
 

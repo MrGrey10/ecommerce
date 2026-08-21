@@ -184,7 +184,11 @@ describe('OutboxPublisher', () => {
   });
 
   it('gives the revalidation request a deadline so one hung web app cannot stall the queue', async () => {
-    const row = await addEvent({ productId: 'p1', slug: 'ring-hang', skus: [] });
+    const row = await addEvent({
+      productId: 'p1',
+      slug: 'ring-hang',
+      skus: [],
+    });
     let seenSignal: AbortSignal | undefined;
     global.fetch = ((url: string, init: RequestInit) => {
       seenSignal = init.signal ?? undefined;
@@ -206,17 +210,21 @@ describe('OutboxPublisher', () => {
   }, 20_000);
 
   it('says so once when a row is abandoned, rather than losing it in silence', async () => {
-    const row = await addEvent({ productId: 'p1', slug: 'ring-dead', skus: [] });
-    await query('UPDATE system.outbox SET attempts = 7 WHERE id = $1', [row.id]);
+    const row = await addEvent({
+      productId: 'p1',
+      slug: 'ring-dead',
+      skus: [],
+    });
+    await query('UPDATE system.outbox SET attempts = 7 WHERE id = $1', [
+      row.id,
+    ]);
     respond = () => new Response('no', { status: 500 });
     const abandoned = jest.spyOn(publisher['logger'], 'error');
 
     await publisher.drain();
 
     expect((await rowById(row.id)).attempts).toBe(8);
-    expect(abandoned).toHaveBeenCalledWith(
-      expect.stringContaining(row.id),
-    );
+    expect(abandoned).toHaveBeenCalledWith(expect.stringContaining(row.id));
   });
 
   it('drains several rows in one pass, oldest first', async () => {

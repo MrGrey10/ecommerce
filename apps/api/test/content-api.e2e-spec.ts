@@ -49,7 +49,11 @@ describe('content HTTP surface', () => {
       '60s',
     );
   const sessionCookieToken = () =>
-    token({ sub: 'admin-1', role: 'admin' }, process.env.NEXTAUTH_SECRET!, '8h');
+    token(
+      { sub: 'admin-1', role: 'admin' },
+      process.env.NEXTAUTH_SECRET!,
+      '8h',
+    );
   const customerToken = () =>
     token(
       { sub: 'buyer-1', role: 'customer', aud: 'api' },
@@ -348,7 +352,12 @@ describe('content HTTP surface', () => {
 
     it('refuses an api token that is older than its short life', async () => {
       const stale = await token(
-        { sub: 'admin-1', role: 'admin', aud: 'api', iat: Math.floor(Date.now() / 1000) - 600 },
+        {
+          sub: 'admin-1',
+          role: 'admin',
+          aud: 'api',
+          iat: Math.floor(Date.now() / 1000) - 600,
+        },
         process.env.NEXTAUTH_SECRET!,
         '30m',
       );
@@ -365,7 +374,9 @@ describe('content HTTP surface', () => {
         .set('authorization', `Bearer ${await adminToken()}`)
         .expect(400);
 
-      expect(response.body.error.code).toBe('VALIDATION_FAILED');
+      expect(asBody<{ error: { code: string } }>(response).error.code).toBe(
+        'VALIDATION_FAILED',
+      );
     });
 
     it('rejects a malformed id on publish too', async () => {
@@ -380,7 +391,9 @@ describe('content HTTP surface', () => {
         .get('/api/admin/content/products')
         .expect(401);
 
-      expect(response.body.error.code).toBe('UNAUTHORIZED');
+      expect(asBody<{ error: { code: string } }>(response).error.code).toBe(
+        'UNAUTHORIZED',
+      );
     });
 
     it('answers 404 when publishing something that does not exist', async () => {

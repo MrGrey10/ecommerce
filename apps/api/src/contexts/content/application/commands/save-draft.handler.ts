@@ -5,6 +5,7 @@ import type { ProductDraftInput } from '@art-mento/shared-types';
 import { Product } from '../../domain/entities/product.aggregate';
 import { ProductNotFoundError } from '../../domain/errors/product-not-found.error';
 import { TypeOrmProductRepository } from '../../infrastructure/db/product.repository';
+import { InventoryPublicApi } from '../../../inventory/public-api';
 
 export interface SaveDraftCommand {
   productId?: string;
@@ -41,8 +42,17 @@ export class SaveDraftHandler {
         throw new ProductNotFoundError(productId);
       }
 
+      const before = existing.toProps().variants.map((variant) => variant.sku);
+
       existing.update(input);
       await repository.save(existing);
+
+      const after = new Set(
+        existing.toProps().variants.map((variant) => variant.sku),
+      );
+      const removed = before.filter((sku) => !after.has(sku));
+
+      await new InventoryPublicApi(manager).releaseStockItems(removed);
 
       return { id: existing.id, status: existing.status };
     });

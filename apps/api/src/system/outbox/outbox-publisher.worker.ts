@@ -111,7 +111,9 @@ export class OutboxPublisher {
         `outbox ${row.id} (${row.name}) abandoned after ${attempts} attempts, last error: ${reason}. the storefront was not revalidated`,
       );
     } else {
-      this.logger.warn(`outbox ${row.id} attempt ${attempts} failed: ${reason}`);
+      this.logger.warn(
+        `outbox ${row.id} attempt ${attempts} failed: ${reason}`,
+      );
     }
 
     await this.dataSource.query(

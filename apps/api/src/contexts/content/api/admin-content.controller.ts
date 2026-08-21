@@ -54,7 +54,10 @@ export class AdminContentController {
   }
 
   @Patch(':id')
-  update(@Param('id', ParseUUIDPipe) id: string, @Body(draftPipe) input: ProductDraftInput) {
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(draftPipe) input: ProductDraftInput,
+  ) {
     return this.saveDraft.execute({ productId: id, input });
   }
 
