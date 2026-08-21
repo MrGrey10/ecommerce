@@ -9,7 +9,21 @@ import {
 import type { Response } from 'express';
 import { ContentError } from '../../contexts/content/domain/errors/content.errors';
 
+const UNAVAILABLE_DRIVER_CODES = new Set([
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ENOTFOUND',
+  'ETIMEDOUT',
+  'EHOSTUNREACH',
+  'EPIPE',
+  '57P01',
+  '57P03',
+  '08006',
+  '08001',
+]);
+
 const STATUS_BY_CODE: Record<string, HttpStatus> = {
+  SERVICE_UNAVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
   VALIDATION_FAILED: HttpStatus.BAD_REQUEST,
   PRICE_CHANGED: HttpStatus.CONFLICT,
   STOCK_INSUFFICIENT: HttpStatus.CONFLICT,
@@ -40,6 +54,19 @@ export class DomainErrorFilter implements ExceptionFilter {
       return;
     }
 
+    if (this.isConnectionFailure(exception)) {
+      this.logger.error(`the database is unreachable: ${String(exception)}`);
+
+      response.status(HttpStatus.SERVICE_UNAVAILABLE).json({
+        error: {
+          code: 'SERVICE_UNAVAILABLE',
+          message: 'the shop cannot reach its database right now',
+        },
+      });
+
+      return;
+    }
+
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
       const body = exception.getResponse();
@@ -63,6 +90,26 @@ export class DomainErrorFilter implements ExceptionFilter {
 
     response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       error: { code: 'INTERNAL', message: 'something went wrong on our side' },
+    });
+  }
+
+  private isConnectionFailure(exception: unknown): boolean {
+    const candidates: unknown[] = [exception];
+
+    if (exception instanceof AggregateError) {
+      candidates.push(...(exception.errors as unknown[]));
+    }
+
+    const driverError = (exception as { driverError?: unknown }).driverError;
+
+    if (driverError) {
+      candidates.push(driverError);
+    }
+
+    return candidates.some((candidate) => {
+      const code = (candidate as { code?: unknown }).code;
+
+      return typeof code === 'string' && UNAVAILABLE_DRIVER_CODES.has(code);
     });
   }
 

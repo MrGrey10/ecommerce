@@ -89,6 +89,7 @@ Other content tables: `collection` (name, story, hero image, order), `facetLandi
 ## Drafts, revisions and preview
 
 - Every save writes a row into `content.productRevision` (full document snapshot, author, timestamp). Publishing points `product` at the new revision inside one transaction.
+- `product.publishedHash` is a stable hash of the published content. Publishing compares it with the hash of the current document: different means the storefront tags get purged, identical means the publish is a no-op. Without it, a republish after an edit could not tell whether anything actually changed, because the aggregate is loaded fresh on every request.
 - `status: draft` documents are invisible to storefront queries. They are readable through the preview endpoint with a signed token, which Next.js draft mode uses.
 - Revisions are our content history and our undo. They are in the nightly `pg_dump`, so content and orders restore together to the same moment. See [[deployment-platform]].
 

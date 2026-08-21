@@ -57,7 +57,9 @@ Terraform does not manage app deploys or the Stripe, LiqPay and NOWPayments dash
 
 ## Pipelines
 
-**CI** (`ci.yml`, on push and PR to `main` and `develop`): install, lint, type check, API unit and e2e tests against Postgres and Redis service containers, web build, Playwright smoke test on the built app.
+**CI** (`ci.yml`, on push and PR to `main` and `develop`): install, build the shared contracts, lint, type check every package, contract tests, API unit tests, migrations, API e2e against Postgres, Redis and MinIO service containers, API build, web tests, then seed content and start the API so the web build can prerender the catalog. A guard step fails the build if no product page was prerendered, because an unreachable content API would otherwise ship an empty shop as a green build.
+
+E2e tests create and migrate their own `artmento_test` database. They truncate content tables between suites, so they must never point at a database holding real or seeded data.
 
 **Deploy** (`deploy.yml`, on push to `main` and `develop`): build both images with SHA and branch tags using Buildx cache, push to GHCR, upload Sentry source maps, SSH to the VPS with a deploy key, write `.env` from secrets, run migrations in a one-off container, `docker compose pull && up -d`, wait for health checks, remove old images. If the health wait fails, old containers keep serving and the job fails loudly.
 
@@ -69,7 +71,7 @@ Terraform does not manage app deploys or the Stripe, LiqPay and NOWPayments dash
 
 Stored as GitHub Actions secrets, with separate production and staging environments. Never in git, never in content.
 
-`DATABASE_URL` · `REDIS_URL` · `NEXTAUTH_SECRET` · `REVALIDATE_SECRET` · `PREVIEW_SECRET` · `R2_ACCOUNT_ID` · `R2_BUCKET_MEDIA` · `R2_MEDIA_ACCESS_KEY_ID` and `R2_MEDIA_SECRET_ACCESS_KEY` · `CDN_BASE_URL` · `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` · `LIQPAY_PUBLIC_KEY` · `LIQPAY_PRIVATE_KEY` · `NOWPAYMENTS_API_KEY` · `NOWPAYMENTS_IPN_SECRET` · `NOVA_POSHTA_API_KEY` · `UKRPOSHTA_TOKEN` · `EASYPOST_API_KEY` · `RESEND_API_KEY` · `SENTRY_AUTH_TOKEN` · `HCLOUD_TOKEN` · `CLOUDFLARE_API_TOKEN` · `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` · `DEPLOY_SSH_KEY`.
+`DATABASE_URL` · `REDIS_URL` · `NEXTAUTH_SECRET` · `ADMIN_PASSWORD` · `REVALIDATE_SECRET` · `PREVIEW_SECRET` · `R2_ACCOUNT_ID` · `R2_BUCKET_MEDIA` · `R2_MEDIA_ACCESS_KEY_ID` and `R2_MEDIA_SECRET_ACCESS_KEY` · `CDN_BASE_URL` · `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` · `LIQPAY_PUBLIC_KEY` · `LIQPAY_PRIVATE_KEY` · `NOWPAYMENTS_API_KEY` · `NOWPAYMENTS_IPN_SECRET` · `NOVA_POSHTA_API_KEY` · `UKRPOSHTA_TOKEN` · `EASYPOST_API_KEY` · `RESEND_API_KEY` · `SENTRY_AUTH_TOKEN` · `HCLOUD_TOKEN` · `CLOUDFLARE_API_TOKEN` · `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` · `DEPLOY_SSH_KEY`.
 
 Rotation: payment and cloud tokens every 6 months, and at once if we suspect a leak. `.env.example` lists every key with an empty value, so a missing variable fails at start, not during checkout.
 

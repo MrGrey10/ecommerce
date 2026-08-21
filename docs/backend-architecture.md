@@ -162,7 +162,7 @@ The redirect back from a provider is only a hint. The webhook is the truth.
 { "error": { "code": "STOCK_INSUFFICIENT", "message": "…", "details": { "sku": "119232720201" } } }
 ```
 
-Domain errors carry the code. A global filter maps them to HTTP status. Codes are a closed list: `VALIDATION_FAILED`, `PRICE_CHANGED`, `STOCK_INSUFFICIENT`, `PAYMENT_DECLINED`, `SHIPPING_UNAVAILABLE`, `NOT_FOUND`, `FORBIDDEN`, `RATE_LIMITED`, `INTERNAL`. The frontend translates the code and never reads the message text. No stack trace or SQL text ever reaches a client.
+Domain errors carry the code. A global filter maps them to HTTP status. Codes are a closed list: `VALIDATION_FAILED`, `PRICE_CHANGED`, `STOCK_INSUFFICIENT`, `PAYMENT_DECLINED`, `SHIPPING_UNAVAILABLE`, `NOT_FOUND`, `FORBIDDEN`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, `INTERNAL`. A database that refuses the connection becomes `SERVICE_UNAVAILABLE` with a `503`, not a `500`: browsing keeps working from static pages and the client can tell a broken shop from a broken request. The frontend translates the code and never reads the message text. No stack trace or SQL text ever reaches a client.
 
 ## API surface
 
@@ -180,7 +180,9 @@ Domain errors carry the code. A global filter maps them to HTTP status. Codes ar
 | `GET /content/facet-landings`, `GET /content/redirects` | static path and redirect lists | `generateStaticParams`, `next.config.ts` |
 | `GET /content/preview/products/:id` | one draft revision, signed token | Next.js draft mode |
 | `POST /admin/content/products`, `PATCH /:id`, `POST /:id/publish` | editor writes and publish | `/admin` |
-| `POST /admin/media/upload-url` | presigned R2 `PUT` plus asset row | `/admin` media library |
+| `POST /admin/media/upload-url`, `POST /admin/media/register` | presigned R2 `PUT` plus asset row, then registration once the object is in the bucket | `/admin` media library |
+| `GET /admin/content/products`, `GET /:id`, `GET /:id/revisions` | editor list with status filter and search, one document, its revisions | `/admin` |
+| `POST /admin/content/products/:id/preview-token` | short-lived token bound to one product | `/admin` preview button |
 | `GET /admin/orders`, `PATCH /admin/orders/:id/status` | operations | `/admin` |
 | `GET /health` | readiness for Compose and uptime checks | infrastructure |
 

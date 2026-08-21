@@ -34,6 +34,8 @@ apps/web/src/
     admin/                editor and operations. Dynamic, admin role only
     api/revalidate/       publish hook from the API outbox worker
     api/preview/          draft mode enter and exit
+    api/availability/     server-side proxy for live stock, so the API host stays private
+    api/admin/sign-in/    password sign-in that sets the editor session cookie
   features/
     catalog/              product grid, filter rail, sort, pagination
     product/              gallery, variant picker, spec block, availability, add to cart
@@ -68,13 +70,14 @@ This affects the product page. We build it statically with content and price. Th
 
 - **Content.** `shared/api/content` runs in Server Components only, never in the browser. Requests are tagged (`catalog`, `product:{slug}`) so a publish can invalidate them precisely.
 - **Commerce API.** REST through `shared/api/commerce`. Reads that can run on the server do, for example shipping quotes. Writes such as add to cart and place order run from client components with the session cookie.
-- **Revalidation.** After a publish, the API outbox worker calls `/api/revalidate` with a bearer secret, then we call `revalidateTag('product:{slug}')` and `revalidateTag('catalog')`. Tags are better than path lists. One product change should not force us to guess which filter pages contain it. The worker retries, and the route is safe to call twice.
-- **Preview.** `/api/preview` checks a signed token, enables draft mode, and content requests then read the draft revision. Draft pages are `no-store` and carry `X-Robots-Tag: noindex`.
+- **Revalidation.** After a publish, the API outbox worker calls `/api/revalidate` with a bearer secret, then we call `revalidateTag('product:{slug}')` and `revalidateTag('catalog')`. Tags are better than path lists. One product change should not force us to guess which filter pages contain it. The worker retries, and the route is safe to call twice. Next 16 wants a cache-life profile with every tag, and we purge with `max`.
+- **Preview.** `/api/preview` checks a token signed with `PREVIEW_SECRET` and bound to one product id, enables draft mode, and remembers which draft to render in an httpOnly cookie. Content requests then read the draft revision. Draft pages are `no-store` and carry `robots: noindex`. `/api/preview/exit` clears both.
+- **Live stock.** The variant picker is the only client component that talks to the API, and it does so through `/api/availability`, so the API host and its tokens never reach the browser. If the API is down that route answers an empty list and the page still renders.
 - **Cart.** The real cart lives in Redis behind the API. Zustand mirrors it for instant UI and syncs after every change. The store never calculates totals. Money always comes from the server.
 
 ## i18n
 
-Every storefront route has a locale prefix: `/uk/…` or `/en/…`. `/` redirects by cookie, then `Accept-Language`, then `uk`. Route slugs are English and the same for both locales, see [[site-map]]. UI text lives in `/messages/*.json`. Product text comes from content `{uk,en}` fields. Emails use `Order.locale`. `/admin` is English only, even though it edits both locales side by side. API error codes map to local messages in `shared/lib/errors.ts`. We never show a raw server message.
+Every storefront route has a locale prefix: `/uk/…` or `/en/…`. `/` redirects by cookie, then `Accept-Language`, then `uk`. Route slugs are English and the same for both locales, see [[site-map]]. UI text lives in `/messages/*.json`. Product text comes from content `{uk,en}` fields. Emails use `Order.locale`. `/admin` is English only, even though it edits both locales side by side. Access is a password sign-in that sets an httpOnly, same-site session cookie; the API token is minted per request and lives for a minute, so the browser never holds a long-lived admin credential. This is deliberately a small stand-in for NextAuth. API error codes map to local messages in `shared/lib/errors.ts`. We never show a raw server message.
 
 ## Performance budget
 

@@ -10,6 +10,7 @@ Jewelry shop for Ukraine and export. pnpm + Turborepo monorepo: `apps/web` (Next
 4. **Migrations only.** `synchronize` stays off everywhere, local included. Schema changes are reviewed TypeORM migrations under `apps/api/src/migrations`.
 5. **Money is integer kopiyky.** No floats anywhere near a price. Base currency UAH; USD and EUR are display-only.
 6. **Never claim done without running it.** Paste the command output; a green run, not an assumption.
+7. **Run `tsc` after every edit batch.** Jest does not type check, so a failed edit can leave code that tests pass on and `tsc` rejects.
 
 ## Local setup
 
@@ -26,6 +27,13 @@ Ports differ from the defaults on purpose: 5432, 5433 and 6379 are taken by othe
 
 MinIO stands in for Cloudflare R2 locally. Bucket `artmento-media` is created public-read by the `minio-init` one-shot.
 
+Things that will bite you:
+
+- **Start the web app with `PORT=3000`.** Sourcing the shared `.env` sets `PORT=4000` for the API, and `next start` obeys it, so both apps fight over one port.
+- **The web build talks to the API.** `generateStaticParams` fetches the catalog, so the API must be running and the database seeded, or you get a green build with an empty shop. Next also caches those fetches: after re-seeding, clear `.next` before rebuilding.
+- **E2e uses its own `artmento_test` database**, created and migrated by `pnpm test:e2e`. It truncates content tables, so never point it at a database you care about.
+- **Docker is OrbStack here.** If Postgres, Redis or MinIO vanish, `orb start` brings the daemon back; `open -a OrbStack` does not.
+
 ## Commands
 
 | Task | Command |
@@ -37,6 +45,8 @@ MinIO stands in for Cloudflare R2 locally. Bucket `artmento-media` is created pu
 | types | `pnpm --filter @art-mento/api exec tsc --noEmit` |
 | lint | `pnpm lint` |
 | migration | `pnpm --filter @art-mento/api migration:generate src/migrations/Name` |
+| seed dev catalog | `pnpm --filter @art-mento/api seed:content` |
+| web tests | `pnpm --filter @art-mento/web test` (vitest, not jest) |
 
 ## Architecture
 

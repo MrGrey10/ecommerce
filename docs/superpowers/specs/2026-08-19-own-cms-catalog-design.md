@@ -81,7 +81,7 @@ apps/api/src/contexts/content/
 
 ## 4. Editor UI (`/admin`)
 
-Outside `[locale]`, English only, dynamic, `noindex`. Guarded by NextAuth session with `role: admin`.
+Outside `[locale]`, English only, dynamic, `noindex`. Guarded by a password sign-in that sets an httpOnly, same-site session cookie; each API call carries a freshly minted one-minute admin token. NextAuth replaces the sign-in later without touching the rest.
 
 | Route | Contents |
 |---|---|
@@ -106,7 +106,7 @@ Rules: autosave draft on blur (debounced `PATCH`), never autosave a published do
 
 `generateStaticParams` lists locales × published slugs (× variant skus for the product route). Missing slug → `notFound()`. Draft documents never appear in these queries. Images use `next/image` with the stored `lqip` as `blurDataURL`; `remotePatterns` allows `cdn.artmento.com` only.
 
-**Revalidate route** (`POST /api/revalidate`): `Authorization: Bearer $REVALIDATE_SECRET`, else `401`. Body `{ slug, skus }` → `revalidateTag('catalog')`, `revalidateTag('product:'+slug)`, returns `{ revalidated: true }`.
+**Revalidate route** (`POST /api/revalidate`): `Authorization: Bearer $REVALIDATE_SECRET`, compared with `timingSafeEqual`, else `401`. Body `{ slug, skus }` → `revalidateTag('catalog', 'max')`, `revalidateTag('product:'+slug, 'max')`, returns `{ revalidated: true }`. Next 16 requires the cache-life profile as a second argument.
 
 **Preview route** (`GET /api/preview?token=…&id=…`): verifies an HMAC token signed with `PREVIEW_SECRET` (10-minute expiry), enables draft mode, redirects to the product page. Draft responses are `no-store` plus `X-Robots-Tag: noindex`. `/api/preview/exit` clears it.
 
@@ -127,6 +127,10 @@ Rules: autosave draft on blur (debounced `PATCH`), never autosave a published do
 Replaces the two hosted-CMS vars. Added to `.env.example`:
 
 ```bash
+# Auth
+NEXTAUTH_SECRET=              # signs the editor session and the admin api token
+ADMIN_PASSWORD=               # editor sign-in, stand-in until NextAuth lands
+
 # Content editor / ISR
 REVALIDATE_SECRET=            # api ↔ web shared bearer, openssl rand -hex 32
 PREVIEW_SECRET=               # HMAC key for draft preview tokens
