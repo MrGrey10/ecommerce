@@ -1,3 +1,4 @@
+import type { Server } from 'node:http';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import jwt from 'jsonwebtoken';
@@ -23,6 +24,8 @@ describe('content HTTP surface', () => {
   }
 
   const asBody = <T>(response: { body: unknown }): T => response.body as T;
+
+  const http = () => request(app.getHttpServer() as Server);
 
   const uniqueSuffix = () => Math.random().toString(36).slice(2, 8);
   const sku = () => `AM-${uniqueSuffix().toUpperCase()}`;
@@ -79,7 +82,7 @@ describe('content HTTP surface', () => {
 
   const createDraft = async (over: Partial<ProductDraftInput> = {}) => {
     const body = input(over);
-    const response = await request(app.getHttpServer())
+    const response = await http()
       .post('/api/admin/content/products')
       .set('authorization', `Bearer ${await adminToken()}`)
       .send(body)
@@ -89,7 +92,7 @@ describe('content HTTP surface', () => {
   };
 
   const publish = async (id: string, expectedStatus = 200) =>
-    request(app.getHttpServer())
+    http()
       .post(`/api/admin/content/products/${id}/publish`)
       .set('authorization', `Bearer ${await adminToken()}`)
       .expect(expectedStatus);
@@ -149,9 +152,7 @@ describe('content HTTP surface', () => {
       });
       await publish(id);
 
-      const response = await request(app.getHttpServer())
-        .get('/api/content/products')
-        .expect(200);
+      const response = await http().get('/api/content/products').expect(200);
       const listed = (
         response.body as {
           slug: string;
@@ -168,9 +169,7 @@ describe('content HTTP surface', () => {
     it('hides drafts from the list', async () => {
       const { body } = await createDraft();
 
-      const response = await request(app.getHttpServer())
-        .get('/api/content/products')
-        .expect(200);
+      const response = await http().get('/api/content/products').expect(200);
 
       expect(
         (response.body as { slug: string }[]).map((item) => item.slug),
@@ -181,7 +180,7 @@ describe('content HTTP surface', () => {
       const { id, body } = await createDraft();
       await publish(id);
 
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .get(`/api/content/products/${body.slug}`)
         .expect(200);
 
@@ -201,13 +200,11 @@ describe('content HTTP surface', () => {
     it('answers 404 for a draft slug', async () => {
       const { body } = await createDraft();
 
-      await request(app.getHttpServer())
-        .get(`/api/content/products/${body.slug}`)
-        .expect(404);
+      await http().get(`/api/content/products/${body.slug}`).expect(404);
     });
 
     it('answers 404 for an unknown slug, in our error format', async () => {
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .get('/api/content/products/nope-nope')
         .expect(404);
 
@@ -220,16 +217,14 @@ describe('content HTTP surface', () => {
     it('refuses a request with no token', async () => {
       const { id } = await createDraft();
 
-      await request(app.getHttpServer())
-        .get(`/api/content/preview/products/${id}`)
-        .expect(401);
+      await http().get(`/api/content/preview/products/${id}`).expect(401);
     });
 
     it('refuses a token signed with the wrong secret', async () => {
       const { id } = await createDraft();
       const wrong = await token({ sub: id, aud: 'preview' }, 'x'.repeat(32));
 
-      await request(app.getHttpServer())
+      await http()
         .get(`/api/content/preview/products/${id}?token=${wrong}`)
         .expect(401);
     });
@@ -242,7 +237,7 @@ describe('content HTTP surface', () => {
         '-1m',
       );
 
-      await request(app.getHttpServer())
+      await http()
         .get(`/api/content/preview/products/${id}?token=${expired}`)
         .expect(401);
     });
@@ -251,7 +246,7 @@ describe('content HTTP surface', () => {
       const { id } = await createDraft();
       const other = await createDraft();
 
-      await request(app.getHttpServer())
+      await http()
         .get(
           `/api/content/preview/products/${id}?token=${await previewToken(other.id)}`,
         )
@@ -261,7 +256,7 @@ describe('content HTTP surface', () => {
     it('returns the draft with a valid token', async () => {
       const { id, body } = await createDraft();
 
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .get(
           `/api/content/preview/products/${id}?token=${await previewToken(id)}`,
         )
@@ -273,14 +268,14 @@ describe('content HTTP surface', () => {
 
   describe('admin writes', () => {
     it('refuses an unauthenticated write', async () => {
-      await request(app.getHttpServer())
+      await http()
         .post('/api/admin/content/products')
         .send(input())
         .expect(401);
     });
 
     it('refuses a customer role', async () => {
-      await request(app.getHttpServer())
+      await http()
         .post('/api/admin/content/products')
         .set('authorization', `Bearer ${await customerToken()}`)
         .send(input())
@@ -288,7 +283,7 @@ describe('content HTTP surface', () => {
     });
 
     it('rejects an invalid payload with our error format', async () => {
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .post('/api/admin/content/products')
         .set('authorization', `Bearer ${await adminToken()}`)
         .send({ ...input(), slug: 'Not A Slug' })
@@ -300,13 +295,13 @@ describe('content HTTP surface', () => {
     it('updates a draft through PATCH', async () => {
       const { id, body } = await createDraft();
 
-      await request(app.getHttpServer())
+      await http()
         .patch(`/api/admin/content/products/${id}`)
         .set('authorization', `Bearer ${await adminToken()}`)
         .send({ ...body, tags: ['bestseller'] })
         .expect(200);
 
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .get(
           `/api/content/preview/products/${id}?token=${await previewToken(id)}`,
         )
@@ -335,7 +330,7 @@ describe('content HTTP surface', () => {
     });
 
     it('answers 404 when publishing something that does not exist', async () => {
-      await request(app.getHttpServer())
+      await http()
         .post(
           '/api/admin/content/products/00000000-0000-0000-0000-000000000000/publish',
         )
@@ -346,7 +341,7 @@ describe('content HTTP surface', () => {
 
   describe('admin media', () => {
     it('returns a presigned upload url', async () => {
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .post('/api/admin/media/upload-url')
         .set('authorization', `Bearer ${await adminToken()}`)
         .send({ mime: 'image/jpeg', bytes: 120_000, checksum: 'e'.repeat(64) })
@@ -359,7 +354,7 @@ describe('content HTTP surface', () => {
     });
 
     it('refuses a mime type we do not serve', async () => {
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .post('/api/admin/media/upload-url')
         .set('authorization', `Bearer ${await adminToken()}`)
         .send({ mime: 'image/svg+xml', bytes: 1000, checksum: 'e'.repeat(64) })
@@ -369,13 +364,13 @@ describe('content HTTP surface', () => {
     });
 
     it('refuses to register an asset whose object never arrived', async () => {
-      const requested = await request(app.getHttpServer())
+      const requested = await http()
         .post('/api/admin/media/upload-url')
         .set('authorization', `Bearer ${await adminToken()}`)
         .send({ mime: 'image/jpeg', bytes: 120_000, checksum: 'e'.repeat(64) })
         .expect(201);
 
-      await request(app.getHttpServer())
+      await http()
         .post('/api/admin/media/register')
         .set('authorization', `Bearer ${await adminToken()}`)
         .send({
@@ -387,7 +382,7 @@ describe('content HTTP surface', () => {
     });
 
     it('refuses media writes without the admin role', async () => {
-      await request(app.getHttpServer())
+      await http()
         .post('/api/admin/media/upload-url')
         .set('authorization', `Bearer ${await customerToken()}`)
         .send({ mime: 'image/jpeg', bytes: 1000, checksum: 'e'.repeat(64) })
@@ -418,7 +413,7 @@ describe('content HTTP surface', () => {
       });
       await publish(published.id);
 
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .get('/api/admin/content/products')
         .set('authorization', `Bearer ${await adminToken()}`)
         .expect(200);
@@ -449,7 +444,7 @@ describe('content HTTP surface', () => {
       const { id } = await createDraft();
       await publish(id);
 
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .get('/api/admin/content/products?status=draft')
         .set('authorization', `Bearer ${await adminToken()}`)
         .expect(200);
@@ -465,7 +460,7 @@ describe('content HTTP surface', () => {
       const { id, body } = await createDraft();
       await publish(id);
 
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .get(`/api/admin/content/products?search=${body.slug.slice(0, 8)}`)
         .set('authorization', `Bearer ${await adminToken()}`)
         .expect(200);
@@ -476,7 +471,7 @@ describe('content HTTP surface', () => {
     });
 
     it('refuses the list without the admin role', async () => {
-      await request(app.getHttpServer())
+      await http()
         .get('/api/admin/content/products')
         .set('authorization', `Bearer ${await customerToken()}`)
         .expect(403);
@@ -485,7 +480,7 @@ describe('content HTTP surface', () => {
     it('reads one draft in full for the editor', async () => {
       const { id, body } = await createDraft();
 
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .get(`/api/admin/content/products/${id}`)
         .set('authorization', `Bearer ${await adminToken()}`)
         .expect(200);
@@ -501,7 +496,7 @@ describe('content HTTP surface', () => {
     });
 
     it('answers 404 for an id that does not exist', async () => {
-      await request(app.getHttpServer())
+      await http()
         .get('/api/admin/content/products/00000000-0000-0000-0000-000000000000')
         .set('authorization', `Bearer ${await adminToken()}`)
         .expect(404);
@@ -509,13 +504,13 @@ describe('content HTTP surface', () => {
 
     it('lists the revisions of one product, newest first', async () => {
       const { id, body } = await createDraft();
-      await request(app.getHttpServer())
+      await http()
         .patch(`/api/admin/content/products/${id}`)
         .set('authorization', `Bearer ${await adminToken()}`)
         .send({ ...body, tags: ['bestseller'] })
         .expect(200);
 
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .get(`/api/admin/content/products/${id}/revisions`)
         .set('authorization', `Bearer ${await adminToken()}`)
         .expect(200);
@@ -530,14 +525,14 @@ describe('content HTTP surface', () => {
     it('mints a preview token for a product', async () => {
       const { id } = await createDraft();
 
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .post(`/api/admin/content/products/${id}/preview-token`)
         .set('authorization', `Bearer ${await adminToken()}`)
         .expect(201);
 
       const token = asBody<{ token: string }>(response).token;
 
-      await request(app.getHttpServer())
+      await http()
         .get(`/api/content/preview/products/${id}?token=${token}`)
         .expect(200);
     });
@@ -553,7 +548,7 @@ describe('content HTTP surface', () => {
         [target],
       );
 
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .get(`/api/catalog/availability?skus=${target}`)
         .expect(200);
 
@@ -563,7 +558,7 @@ describe('content HTTP surface', () => {
     });
 
     it('answers 404 when a sku is not in the catalog', async () => {
-      const response = await request(app.getHttpServer())
+      const response = await http()
         .get('/api/catalog/availability?skus=AM-GHOST-1')
         .expect(404);
 
@@ -571,9 +566,7 @@ describe('content HTTP surface', () => {
     });
 
     it('rejects a request with no skus', async () => {
-      await request(app.getHttpServer())
-        .get('/api/catalog/availability')
-        .expect(400);
+      await http().get('/api/catalog/availability').expect(400);
     });
   });
 });

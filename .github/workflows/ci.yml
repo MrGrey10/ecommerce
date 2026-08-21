@@ -138,6 +138,7 @@ jobs:
         working-directory: apps/api
         run: |
           node dist/main.js > /tmp/api.log 2>&1 &
+          sleep 1
           for i in $(seq 1 30); do
             curl -sf http://localhost:4000/api/health && break
             sleep 2
