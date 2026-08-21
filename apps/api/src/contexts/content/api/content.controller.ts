@@ -4,6 +4,7 @@ import {
   Param,
   Query,
   UnauthorizedException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import type { ProductListItem } from '@art-mento/shared-types';
 import { TokenService } from '../../../system/auth/token.service';
@@ -28,7 +29,7 @@ export class ContentController {
 
   @Get('preview/products/:id')
   preview(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Query('token') token?: string,
   ): Promise<Record<string, unknown>> {
     if (!token || !this.tokens.verifyPreviewToken(token, id)) {

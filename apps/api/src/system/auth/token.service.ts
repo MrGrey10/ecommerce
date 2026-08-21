@@ -8,6 +8,8 @@ export interface SessionClaims {
 }
 
 export const PREVIEW_AUDIENCE = 'preview';
+export const API_AUDIENCE = 'api';
+const API_TOKEN_MAX_AGE = '2m';
 
 @Injectable()
 export class TokenService {
@@ -17,6 +19,8 @@ export class TokenService {
     const payload = this.verify(
       token,
       this.config.getOrThrow<string>('NEXTAUTH_SECRET'),
+      API_AUDIENCE,
+      API_TOKEN_MAX_AGE,
     );
 
     if (!payload || typeof payload.sub !== 'string') {
@@ -58,11 +62,13 @@ export class TokenService {
     token: string,
     secret: string,
     audience?: string,
+    maxAge?: string,
   ): (jwt.JwtPayload & { role?: unknown }) | null {
     try {
       const payload = jwt.verify(token, secret, {
         algorithms: ['HS256'],
         audience,
+        maxAge,
       });
 
       return typeof payload === 'string' ? null : payload;
