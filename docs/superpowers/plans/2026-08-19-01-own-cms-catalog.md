@@ -179,10 +179,10 @@
 
 - [x] **Step 1:** `app/admin/layout.tsx` — admin-role gate, English-only shell, `noindex` metadata, nav (Products · Media · Orders).
 - [x] **Step 2:** `features/content-editor` — product table (`@tanstack/react-table`: name, status, sku count, price range, updated, search, status filter).
-- [ ] **Step 3 (part open):** product form ships with side-by-side uk/en fields for name and description (Lexical editor), the variant grid, and a publish bar with Save draft · Preview · Publish. **Open:** SEO, stones, engraving, coating and dimensions sections; debounced autosave for drafts only; restore from the revision list (the list itself renders, read-only, and no API endpoint exists).
-- [ ] **Step 4 (part open):** presigned upload straight to the bucket, plus dimension and `lqip` computation in the browser, ship. **Open:** a real asset grid (today the page only lists this session's uploads, there is no list endpoint), per-locale alt text entered by hand rather than defaulted from the filename, the focal point picker (hardcoded to 0.5/0.5), and delete with a reference check (nothing can be deleted, so `MediaStorage.delete` is unused).
-- [ ] **Step 5 (open):** the variant-grid generator is unit-tested at 2 × 2 only. The stated 4 × 12 → 48 rows is impossible: the contract has three metal colours and the form offers eleven ring sizes, so the full shape is 3 × 11 → 33. Web vitest also runs `environment: 'node'` with no jsdom, so no component renders at all; the form's Zod rejection of a bad price is untested.
-- [ ] **Step 6 (part open):** create, upload, save, publish, revalidate, edit and republish were verified by hand. Restoring a revision cannot be verified because it is not built.
+- [x] **Step 3:** product form ships with side-by-side uk/en fields for name and description (Lexical editor), the variant grid, a publish bar with Save draft · Preview · Publish, sections for specification, stones, engraving and search, autosave that fires only for a draft, and restore from the revision list.
+- [x] **Step 4:** presigned upload straight to the bucket, dimension and `lqip` computation in the browser, an asset grid served by `GET /admin/media`, per-locale alt text on the asset, a focal point picker per product image, and delete refused with `409` while anything references the asset.
+- [x] **Step 5:** the variant-grid generator is tested at the full shape, which is 3 colours × 11 ring sizes → 33 rows, not the 4 × 12 → 48 this plan asked for: the contract has three metal colours and the form offers eleven sizes. Web vitest now runs `.spec.tsx` under jsdom, so the grid editor, revision list, asset grid, focal picker and every new form section have component tests.
+- [ ] **Step 6 (open):** create, upload, save, publish, revalidate, edit and republish were verified by hand before the review. The new sections, the focal picker, autosave and restore have component and endpoint tests, and a draft was round-tripped through the real API with every new field set, but the full click-through with the new editor has not been repeated.
 - [x] **Step 7:** commit `feat: add /admin content editor and media library`.
 
 ---
@@ -242,3 +242,24 @@ Deliberate deviations from this plan, kept as written in code:
 - No out-of-stock badge on shop cards: a static badge is by definition up to an hour stale, which `docs/frontend-architecture.md` rejects.
 
 Known and not yet fixed, in rough priority order: the application layer news up `TypeOrmProductRepository` while `PRODUCT_REPOSITORY` sits unused; `system/*` and `catalog` import `ContentError` from content's `domain/`, which the missing ESLint `no-restricted-imports` rule would have caught; `parseApiEnv` runs before `.env` is loaded and its result is discarded; every save writes a revision, so `seed:content` is not row-count idempotent on `product_revision`; the read side returns `Record<string, unknown>` instead of `PublishedProduct`; `onBeforeCommit` is a test seam in the publish command; no rate limit on `/api/admin/sign-in`; a failed availability call reads as "out of stock" instead of "check availability"; and ~1,700 lines of `.playwright-mcp/` session dumps are tracked despite being gitignored.
+
+## Task 13 finished, 2026-08-22
+
+The five steps this plan reopened after the review are closed, each test first:
+
+- **Revision restore.** `POST /admin/content/products/:id/revisions/:revisionId/restore` replays the snapshot through the aggregate, so validation and a new revision both apply, and refuses a revision belonging to another product. The list is its own component and disables the row while a restore runs.
+- **Media library.** `GET /admin/media` carries a reference count taken from product images, collection heroes, `seo.ogAssetId` and stone certificates; `PATCH` writes per-locale alt text; `DELETE` answers `409` while anything still points at the asset and only then removes the object from the bucket.
+- **Form sections.** Specification, stones, engraving and search, each a component with its own tests, so the editor can finally fill the fields the product page already rendered.
+- **Focal picker.** Click, arrow keys, clamped to the picture, rounded to two decimals, with a centre button that clears the value instead of storing 0.5 twice.
+- **Autosave.** A model rather than an effect: debounced, draft only, skips a payload identical to the last saved one, and frees a failed payload for retry.
+
+Bugs these tests and a run of the real app turned up, all fixed here:
+
+- `spec.metalColor` was missing from both locale files, so every product page logged `MISSING_MESSAGE` and rendered a fallback. A guard now walks every literal `t()` key in the source against both locales.
+- The three dimension inputs discarded whatever was typed first, because a partial box is never stored.
+- The font list was normalised on every keystroke, which ate the comma, so a second font could not be typed.
+- Autosave deduplicated on a value recorded only after the request resolved, so two identical saves could fire back to back.
+- The read side answers `null` for unset optional fields while the write schema accepted only an absent key, so reading a product and saving it again failed. Optional fields now take `null` and drop it.
+- `react` and `react-dom` sat in `devDependencies` while `next` was a dependency, so a production install would have dropped them.
+
+Still open: Step 6, a full click-through with the new editor. Everything else in this plan is done.

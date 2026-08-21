@@ -95,7 +95,7 @@ Content tables next to `product`: `collection` (name, story, hero image, order),
 
 ## Media
 
-Photos and certificate files live in Cloudflare R2 and are served from `cdn.artmento.com` behind Cloudflare. `content.mediaAsset` holds `key`, `mime`, `width`, `height`, `bytes`, `lqip` (tiny base64 blur), `alt` as `{ uk, en }`, `checksum` and `ready`, which stays `false` until the object is confirmed in the bucket. `/admin` uploads straight to R2 with a presigned `PUT`, then registers the asset; the API never proxies bytes. Resizing is `next/image` with sharp, cached on disk and in front of Cloudflare. An asset row is never hard-deleted while a document references it.
+Photos and certificate files live in Cloudflare R2 and are served from `cdn.artmento.com` behind Cloudflare. `content.mediaAsset` holds `key`, `mime`, `width`, `height`, `bytes`, `lqip` (tiny base64 blur), `alt` as `{ uk, en }`, `checksum` and `ready`, which stays `false` until the object is confirmed in the bucket. `/admin` uploads straight to R2 with a presigned `PUT`, then registers the asset; the API never proxies bytes. An asset carries its own `alt` per locale, which a product image may override, and the focal point lives on the product image rather than the asset, because the same photo can be cropped differently in two places. Resizing is `next/image` with sharp, cached on disk and in front of Cloudflare. An asset row is never hard-deleted while a document references it.
 
 ## PostgreSQL: stock and orders
 

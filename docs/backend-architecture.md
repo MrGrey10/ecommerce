@@ -183,6 +183,8 @@ Every route below is served under the global `api` prefix, so `GET /catalog/avai
 | `GET /content/preview/products/:id` | one draft revision, signed token | Next.js draft mode |
 | `POST /admin/content/products`, `PATCH /:id`, `POST /:id/publish` | editor writes and publish | `/admin` |
 | `POST /admin/media/upload-url`, `POST /admin/media/register` | presigned R2 `PUT` plus asset row, then registration once the object is in the bucket | `/admin` media library |
+| `GET /admin/media`, `PATCH /admin/media/:id`, `DELETE /admin/media/:id` | asset grid with a reference count, per-locale alt text, and a delete that answers `409` while anything still points at the asset | `/admin` media library |
+| `POST /admin/content/products/:id/revisions/:revisionId/restore` | replays a snapshot through the aggregate | `/admin` revision list |
 | `GET /admin/content/products`, `GET /:id`, `GET /:id/revisions` | editor list with status filter and search, one document, its revisions | `/admin` |
 | `POST /admin/content/products/:id/preview-token` | short-lived token bound to one product | `/admin` preview button |
 | `GET /admin/orders`, `PATCH /admin/orders/:id/status` | operations | `/admin` |
