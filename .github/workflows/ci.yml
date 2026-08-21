@@ -49,10 +49,13 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:9000/minio/health/live
-          docker run --rm --network host minio/mc:latest sh -c \
-            "mc alias set local http://127.0.0.1:9000 artmento artmento-secret \
-             && mc mb --ignore-existing local/artmento-media \
-             && mc anonymous set download local/artmento-media"
+          mc() {
+            docker run --rm --network host \
+              -e MC_HOST_local=http://artmento:artmento-secret@127.0.0.1:9000 \
+              minio/mc:latest "$@"
+          }
+          mc mb --ignore-existing local/artmento-media
+          mc anonymous set download local/artmento-media
 
       - uses: pnpm/action-setup@v4
         with:
