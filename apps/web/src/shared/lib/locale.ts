@@ -9,3 +9,6 @@ export const asLocale = (value: string): Locale => {
 
   return value as Locale;
 };
+
+export const localeOf = (value: string): Locale =>
+  (routing.locales as readonly string[]).includes(value) ? (value as Locale) : routing.defaultLocale;

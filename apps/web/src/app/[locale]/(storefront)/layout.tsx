@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { Locale } from '@art-mento/shared-types';
 import { asLocale } from '@/shared/lib/locale';
+import { CartCount } from '@/features/cart/ui/cart-count';
 
 export default async function StorefrontLayout({
   children,
@@ -26,6 +27,7 @@ export default async function StorefrontLayout({
             <Link href={`/${locale}/shop`} className="type-micro hover:text-gold-500">
               {t('shop')}
             </Link>
+            <CartCount />
             <Link href={`/${other}/shop`} className="type-micro text-ink-600 hover:text-gold-500">
               {other}
             </Link>

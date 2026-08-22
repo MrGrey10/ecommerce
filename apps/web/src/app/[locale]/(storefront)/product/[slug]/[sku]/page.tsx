@@ -14,6 +14,7 @@ import { Gallery } from '@/features/product/ui/gallery';
 import { SpecTable } from '@/features/product/ui/spec-table';
 import { VariantPicker } from '@/features/product/ui/variant-picker';
 import { PreviewBar } from '@/features/product/ui/preview-bar';
+import { AddToCart } from '@/features/cart/ui/add-to-cart';
 
 export const revalidate = 3600;
 
@@ -131,6 +132,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
             variants={product.variants}
             selectedSku={variant.sku}
             madeToOrderDays={product.madeToOrderDays}
+            action={<AddToCart sku={variant.sku} />}
           />
 
           {description ? (

@@ -22,7 +22,6 @@
     "sizeHelp": "Find your size",
     "addToCart": "Add to cart",
     "oneClick": "Buy in one click",
-    "comingSoon": "The cart opens shortly",
     "inStock": "In stock",
     "lowStock": "Only {count} left",
     "outOfStock": "Out of stock",
@@ -33,6 +32,18 @@
     "specTitle": "Specification",
     "care": "Care",
     "collectionStory": "About the collection"
+  },
+  "cart": {
+    "title": "Cart",
+    "empty": "Your cart is empty.",
+    "subtotal": "Subtotal",
+    "checkout": "Checkout",
+    "remove": "Remove",
+    "quantity": "Quantity",
+    "priceChanged": "The price changed since you added this.",
+    "insufficient": "Only {count} left.",
+    "unavailable": "The cart is unavailable right now.",
+    "gone": "This article is no longer for sale."
   },
   "spec": {
     "sku": "Article",

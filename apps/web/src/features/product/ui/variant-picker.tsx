@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { Locale } from '@art-mento/shared-types';
@@ -16,9 +16,17 @@ interface Props {
   variants: ProductVariant[];
   selectedSku: string;
   madeToOrderDays?: number | null;
+  action?: ReactNode;
 }
 
-export function VariantPicker({ slug, locale, variants, selectedSku, madeToOrderDays }: Props) {
+export function VariantPicker({
+  slug,
+  locale,
+  variants,
+  selectedSku,
+  madeToOrderDays,
+  action,
+}: Props) {
   const t = useTranslations('product');
   const tSpec = useTranslations('spec');
   const router = useRouter();
@@ -145,16 +153,17 @@ export function VariantPicker({ slug, locale, variants, selectedSku, madeToOrder
 
       <p className="type-price text-2xl">{formatUah(selected.priceUah, locale)}</p>
 
-      <div className="space-y-3">
+      {soldOut(selected.sku) ? (
         <button
           type="button"
           disabled
-          className="w-full cursor-not-allowed rounded-sm border border-gold-500 bg-gold-100/40 px-6 py-4 text-sm text-ink-600"
+          className="w-full cursor-not-allowed rounded-sm border border-ink-300 px-6 py-4 text-sm text-ink-600"
         >
-          {t('addToCart')}
+          {t('outOfStock')}
         </button>
-        <p className="type-micro text-ink-600">{t('comingSoon')}</p>
-      </div>
+      ) : (
+        action
+      )}
     </div>
   );
 }

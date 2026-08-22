@@ -1,0 +1,110 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
+import { CART_MAX_QUANTITY, type CartLineView } from '@art-mento/shared-types';
+import { cdnUrl } from '@/shared/lib/cdn';
+import { localeOf } from '@/shared/lib/locale';
+import { pickLocalized } from '@/shared/lib/localized';
+import { formatUah } from '@/shared/lib/money';
+
+const COLOR_KEY = {
+  white: 'spec.colorWhite',
+  yellow: 'spec.colorYellow',
+  red: 'spec.colorRed',
+} as const;
+
+interface Props {
+  line: CartLineView;
+  onSetQuantity: (sku: string, quantity: number) => void;
+  onRemove: (sku: string) => void;
+}
+
+export function CartLine({ line, onSetQuantity, onRemove }: Props) {
+  const t = useTranslations();
+  const locale = localeOf(useLocale());
+  const name = pickLocalized(line.name, locale);
+  const quantityId = `cart-quantity-${line.sku}`;
+  const notes = [
+    line.priceChanged && t('cart.priceChanged'),
+    line.availability === 'insufficient' && t('cart.insufficient', { count: line.available }),
+    line.availability === 'unavailable' && t('cart.gone'),
+  ];
+
+  const requestQuantity = (value: string) => {
+    const quantity = Number(value);
+
+    if (Number.isInteger(quantity) && quantity >= 1 && quantity <= CART_MAX_QUANTITY) {
+      onSetQuantity(line.sku, quantity);
+    }
+  };
+
+  return (
+    <li className="flex gap-4 border-b border-ink-300/40 py-6">
+      <div className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-sm bg-sand-100">
+        {line.image ? (
+          <Image
+            src={cdnUrl(line.image.key)}
+            alt={pickLocalized(line.image.alt, locale) || name}
+            fill
+            sizes="80px"
+            className="object-cover"
+            {...(line.image.lqip
+              ? { placeholder: 'blur' as const, blurDataURL: line.image.lqip }
+              : {})}
+          />
+        ) : null}
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-4">
+          <Link
+            href={`/${locale}/product/${line.slug}/${line.sku}`}
+            className="font-display text-xl leading-tight hover:text-gold-500"
+          >
+            {name}
+          </Link>
+          <p className="type-price shrink-0">{formatUah(line.lineTotalUah, locale)}</p>
+        </div>
+
+        <p className="type-micro text-ink-600">
+          {t(COLOR_KEY[line.metalColor])}
+          {line.size ? ` · ${t('product.size')} ${line.size}` : ''}
+        </p>
+
+        {notes.map((note) =>
+          note ? (
+            <p key={note} className="text-sm text-gold-500">
+              {note}
+            </p>
+          ) : null,
+        )}
+
+        <div className="mt-1 flex items-center gap-5">
+          <label htmlFor={quantityId} className="sr-only">
+            {t('cart.quantity')}
+          </label>
+          <input
+            id={quantityId}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={CART_MAX_QUANTITY}
+            value={line.quantity}
+            onChange={(event) => requestQuantity(event.target.value)}
+            className="type-price w-16 rounded-sm border border-ink-300 bg-paper px-2 py-1 text-center text-sm"
+          />
+          <button
+            type="button"
+            onClick={() => onRemove(line.sku)}
+            aria-label={`${t('cart.remove')} — ${name}`}
+            className="type-micro text-ink-600 hover:text-gold-500"
+          >
+            {t('cart.remove')}
+          </button>
+        </div>
+      </div>
+    </li>
+  );
+}
