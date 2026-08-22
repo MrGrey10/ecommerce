@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { randomUUID } from 'node:crypto';
-import type { CartView } from '@art-mento/shared-types';
+import { cartSessionIdSchema, type CartView } from '@art-mento/shared-types';
 import { CART_COOKIE, CartApiError } from '@/shared/api/cart';
 
 const NO_STORE = { 'cache-control': 'no-store' };
@@ -17,8 +17,9 @@ export const sessionCookie = (value: string) => ({
 
 export const existingSession = async (): Promise<string | null> => {
   const store = await cookies();
+  const parsed = cartSessionIdSchema.safeParse(store.get(CART_COOKIE)?.value);
 
-  return store.get(CART_COOKIE)?.value ?? null;
+  return parsed.success ? parsed.data : null;
 };
 
 export const mintSession = async (): Promise<string> => {

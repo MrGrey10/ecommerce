@@ -13,6 +13,8 @@ vi.mock('next/headers', () => ({
     }),
 }));
 
+const SESSION = '3f2b9c3e-8a1d-4f6b-9c2e-1d5a7b3c9e01';
+
 const emptyView = {
   lines: [],
   itemCount: 0,
@@ -49,18 +51,29 @@ describe('GET /api/cart', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('ignores a cookie no proxy could have minted, so a planted session buys nothing', async () => {
+    cookieStore.set('artmento_cart', { value: 'not-a-uuid' });
+    const { GET } = await import('./route');
+
+    const response = await GET(new Request('http://localhost:3000/api/cart'));
+
+    expect(response.status).toBe(200);
+    expect(calls).toHaveLength(0);
+    expect(cookieSet).not.toHaveBeenCalled();
+  });
+
   it('forwards an existing session to the api', async () => {
-    cookieStore.set('artmento_cart', { value: 'session-1' });
+    cookieStore.set('artmento_cart', { value: SESSION });
     const { GET } = await import('./route');
 
     await GET(new Request('http://localhost:3000/api/cart'));
 
     expect(calls[0].url).toBe('http://api.test/api/cart');
-    expect(calls[0].headers['x-cart-session']).toBe('session-1');
+    expect(calls[0].headers['x-cart-session']).toBe(SESSION);
   });
 
   it('never caches a cart', async () => {
-    cookieStore.set('artmento_cart', { value: 'session-1' });
+    cookieStore.set('artmento_cart', { value: SESSION });
     const { GET } = await import('./route');
 
     const response = await GET(new Request('http://localhost:3000/api/cart'));
@@ -69,7 +82,7 @@ describe('GET /api/cart', () => {
   });
 
   it('says the cart is unavailable when the api cannot answer', async () => {
-    cookieStore.set('artmento_cart', { value: 'session-1' });
+    cookieStore.set('artmento_cart', { value: SESSION });
     global.fetch = (() =>
       Promise.resolve(
         new Response(JSON.stringify({ error: { code: 'SERVICE_UNAVAILABLE' } }), { status: 503 }),

@@ -14,6 +14,7 @@ import { z } from 'zod';
 import {
   cartLineInputSchema,
   cartQuantitySchema,
+  cartSessionIdSchema,
   type CartLineInput,
   type CartView,
 } from '@art-mento/shared-types';
@@ -65,10 +66,12 @@ export class CartController {
   }
 
   private session(sessionId?: string): string {
-    if (!sessionId || sessionId.trim().length === 0) {
-      throw new BadRequestException('x-cart-session is required');
+    const parsed = cartSessionIdSchema.safeParse(sessionId?.trim());
+
+    if (!parsed.success) {
+      throw new BadRequestException('x-cart-session must be a uuid');
     }
 
-    return sessionId.trim();
+    return parsed.data;
   }
 }

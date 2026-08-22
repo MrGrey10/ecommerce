@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -27,7 +28,13 @@ describe('cart HTTP surface', () => {
 
   const http = () => request(app.getHttpServer() as Server);
   const asBody = <T>(response: { body: unknown }): T => response.body as T;
-  const session = () => `e2e-${Math.random().toString(36).slice(2, 10)}`;
+  const sessions: string[] = [];
+  const session = () => {
+    const id = randomUUID();
+    sessions.push(id);
+
+    return id;
+  };
   const uniqueSuffix = () =>
     Math.random().toString(36).slice(2, 8).toUpperCase();
 
@@ -65,10 +72,8 @@ describe('cart HTTP surface', () => {
   });
 
   afterAll(async () => {
-    const keys = await redis.keys('cart:e2e-*');
-
-    if (keys.length > 0) {
-      await redis.del(keys);
+    if (sessions.length > 0) {
+      await redis.del(sessions.map((id) => `cart:${id}`));
     }
 
     await redis.quit();
@@ -99,6 +104,14 @@ describe('cart HTTP surface', () => {
 
   it('refuses a cart call with no session header', async () => {
     await http().get('/api/cart').expect(400);
+  });
+
+  it('refuses a session id the proxy could never have minted', async () => {
+    await http().get('/api/cart').set('x-cart-session', 'not-a-uuid').expect(400);
+  });
+
+  it('refuses a whitespace only session id', async () => {
+    await http().get('/api/cart').set('x-cart-session', '   ').expect(400);
   });
 
   it('adds a line and prices it', async () => {
@@ -235,6 +248,21 @@ describe('cart HTTP surface', () => {
       .post('/api/cart/items')
       .set('x-cart-session', session())
       .send({ sku, quantity: 0 })
+      .expect(400);
+  });
+
+  it('refuses a patch quantity of zero, since delete is how a line goes', async () => {
+    const id = session();
+    await http()
+      .post('/api/cart/items')
+      .set('x-cart-session', id)
+      .send({ sku, quantity: 1 })
+      .expect(200);
+
+    await http()
+      .patch(`/api/cart/items/${sku}`)
+      .set('x-cart-session', id)
+      .send({ quantity: 0 })
       .expect(400);
   });
 
@@ -387,7 +415,7 @@ describe('cart HTTP surface with an unreachable redis', () => {
   it('answers 503, so the storefront keeps browsing while the cart is down', async () => {
     const response = await request(app.getHttpServer() as Server)
       .get('/api/cart')
-      .set('x-cart-session', 'e2e-offline')
+      .set('x-cart-session', randomUUID())
       .expect(503);
 
     expect((response.body as { error: { code: string } }).error.code).toBe(

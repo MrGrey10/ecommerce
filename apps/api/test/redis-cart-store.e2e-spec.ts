@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import Redis from 'ioredis';
 import { CartStoreUnavailableError } from '../src/contexts/cart/cart-store-unavailable.error';
 import { RedisCartStore } from '../src/contexts/cart/infrastructure/redis-cart.store';
@@ -7,7 +8,7 @@ describe('RedisCartStore', () => {
   let redis: Redis;
   let store: RedisCartStore;
 
-  const session = () => `test-${Math.random().toString(36).slice(2, 10)}`;
+  const session = () => randomUUID();
 
   beforeAll(() => {
     redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6380');

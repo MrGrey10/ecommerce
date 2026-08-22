@@ -11,6 +11,8 @@ export const cartQuantitySchema = z
   .min(1)
   .max(CART_MAX_QUANTITY);
 
+export const cartSessionIdSchema = z.uuid();
+
 export const cartLineInputSchema = z.object({
   sku: skuSchema,
   quantity: cartQuantitySchema,
