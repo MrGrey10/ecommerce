@@ -91,6 +91,20 @@ describe('CartDrawer', () => {
     expect(screen.getByRole('button', { name: /checkout/i }).hasAttribute('disabled')).toBe(true);
   });
 
+  it('says a sold out line is out of stock rather than counting nothing left', () => {
+    renderDrawer(
+      view({
+        lines: [line({ availability: 'insufficient', available: 0 })],
+        issues: [{ sku: 'AM-1', kind: 'insufficient-stock' }],
+        checkoutReady: false,
+      }),
+    );
+
+    expect(screen.getByText(messages.product.outOfStock)).toBeDefined();
+    expect(screen.queryByText(messages.cart.insufficient.replace('{count}', '0'))).toBeNull();
+    expect(screen.getByRole('button', { name: /checkout/i }).hasAttribute('disabled')).toBe(true);
+  });
+
   it('says an article is gone when it is no longer for sale', () => {
     renderDrawer(
       view({

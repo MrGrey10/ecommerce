@@ -108,6 +108,21 @@ describe('priceCart', () => {
     expect(view.checkoutReady).toBe(false);
   });
 
+  it('flags a sold out line as insufficient with nothing available', () => {
+    const view = priceCart(
+      stored([
+        { sku: 'AM-1', quantity: 2, addedPriceUah: 4599000, addedAt: 'x' },
+      ]),
+      [priced({ available: 0 })],
+    );
+
+    expect(view.lines[0].quantity).toBe(2);
+    expect(view.lines[0].availability).toBe('insufficient');
+    expect(view.lines[0].available).toBe(0);
+    expect(view.issues).toEqual([{ sku: 'AM-1', kind: 'insufficient-stock' }]);
+    expect(view.checkoutReady).toBe(false);
+  });
+
   it('treats a made-to-order line as buyable at any quantity', () => {
     const view = priceCart(
       stored([

@@ -360,6 +360,30 @@ describe('cart HTTP surface', () => {
     await setStock(sku, 9);
   });
 
+  it('flags a line whose stock ran out entirely, without editing it', async () => {
+    const id = session();
+    await http()
+      .post('/api/cart/items')
+      .set('x-cart-session', id)
+      .send({ sku, quantity: 2 })
+      .expect(200);
+    await setStock(sku, 0);
+
+    const response = await http()
+      .get('/api/cart')
+      .set('x-cart-session', id)
+      .expect(200);
+
+    const view = asBody<CartView>(response);
+    expect(view.lines[0].quantity).toBe(2);
+    expect(view.lines[0].availability).toBe('insufficient');
+    expect(view.lines[0].available).toBe(0);
+    expect(view.issues).toEqual([{ sku, kind: 'insufficient-stock' }]);
+    expect(view.checkoutReady).toBe(false);
+
+    await setStock(sku, 9);
+  });
+
   it('charges the new price and flags the change when a price moves under a live cart', async () => {
     const id = session();
     const added = await http()
