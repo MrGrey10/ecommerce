@@ -11,3 +11,4 @@ export * from './content/lexical';
 export * from './content/product';
 export * from './content/product-document';
 export * from './content/media';
+export * from './cart/cart';
