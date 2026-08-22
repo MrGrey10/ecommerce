@@ -107,7 +107,10 @@ describe('cart HTTP surface', () => {
   });
 
   it('refuses a session id the proxy could never have minted', async () => {
-    await http().get('/api/cart').set('x-cart-session', 'not-a-uuid').expect(400);
+    await http()
+      .get('/api/cart')
+      .set('x-cart-session', 'not-a-uuid')
+      .expect(400);
   });
 
   it('refuses a whitespace only session id', async () => {
