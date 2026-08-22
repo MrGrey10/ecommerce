@@ -1,6 +1,6 @@
 import type { CartView } from '@art-mento/shared-types';
 import { clearCart, readCart } from '@/shared/api/cart';
-import { answer, existingSession } from '@/shared/api/cart-session';
+import { answer, existingSession, refreshSession } from '@/shared/api/cart-session';
 
 const NO_STORE = { 'cache-control': 'no-store' };
 
@@ -30,6 +30,8 @@ export async function DELETE(_request: Request): Promise<Response> {
   if (!session) {
     return Response.json(EMPTY, { headers: NO_STORE });
   }
+
+  await refreshSession(session);
 
   return answer(() => clearCart(session));
 }

@@ -22,12 +22,28 @@ export const existingSession = async (): Promise<string | null> => {
   return parsed.success ? parsed.data : null;
 };
 
-export const mintSession = async (): Promise<string> => {
+export const refreshSession = async (sessionId: string): Promise<void> => {
   const store = await cookies();
+  store.set(sessionCookie(sessionId));
+};
+
+export const mintSession = async (): Promise<string> => {
   const id = randomUUID();
-  store.set(sessionCookie(id));
+  await refreshSession(id);
 
   return id;
+};
+
+export const writeSession = async (): Promise<string> => {
+  const existing = await existingSession();
+
+  if (!existing) {
+    return mintSession();
+  }
+
+  await refreshSession(existing);
+
+  return existing;
 };
 
 export const answer = async (work: () => Promise<CartView>): Promise<Response> => {

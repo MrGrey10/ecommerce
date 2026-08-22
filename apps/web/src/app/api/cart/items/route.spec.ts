@@ -77,9 +77,24 @@ describe('POST /api/cart/items', () => {
 
     await add(POST);
 
-    expect(cookieSet).not.toHaveBeenCalled();
+    expect(cookieSet.mock.calls.map(([options]) => options.value)).toEqual([minted]);
     expect(calls).toHaveLength(2);
     expect(calls[1].headers['x-cart-session']).toBe(minted);
+  });
+
+  it('extends the cookie on a later add, so a week of shopping keeps the basket', async () => {
+    const { POST } = await import('./route');
+    await add(POST);
+    cookieSet.mockClear();
+
+    await add(POST);
+
+    expect(cookieSet).toHaveBeenCalledTimes(1);
+    expect(cookieSet.mock.calls[0][0]).toMatchObject({
+      name: 'artmento_cart',
+      httpOnly: true,
+      maxAge: 604_800,
+    });
   });
 
   it('never caches an add', async () => {

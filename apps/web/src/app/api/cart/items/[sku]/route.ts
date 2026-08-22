@@ -1,5 +1,5 @@
 import { removeCartLine, setCartQuantity } from '@/shared/api/cart';
-import { answer, existingSession } from '@/shared/api/cart-session';
+import { answer, existingSession, refreshSession } from '@/shared/api/cart-session';
 
 interface Params {
   params: Promise<{ sku: string }>;
@@ -17,6 +17,8 @@ export async function PATCH(request: Request, { params }: Params): Promise<Respo
     );
   }
 
+  await refreshSession(session);
+
   return answer(() => setCartQuantity(session, sku, Number(body.quantity ?? 0)));
 }
 
@@ -30,6 +32,8 @@ export async function DELETE(_request: Request, { params }: Params): Promise<Res
       { status: 404, headers: { 'cache-control': 'no-store' } },
     );
   }
+
+  await refreshSession(session);
 
   return answer(() => removeCartLine(session, sku));
 }
