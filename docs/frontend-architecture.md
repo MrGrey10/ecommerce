@@ -35,12 +35,13 @@ apps/web/src/
     api/revalidate/       publish hook from the API outbox worker
     api/preview/          draft mode enter and exit
     api/availability/     server-side proxy for live stock, so the API host stays private
+    api/cart/             server-side proxy for the cart, owner of the session cookie
     api/admin/sign-in/    password sign-in that sets the editor session cookie
   features/
     catalog/              product grid, filter rail, sort, pagination
     product/              gallery, variant picker, spec block, availability, add to cart
     engraving/            live preview canvas, text and font input, validation
-    cart/                 store, drawer, line items, totals
+    cart/                 store, drawer, line items, header count, add to cart
     checkout/             steps, shipping quotes, payment method
     one-click/            phone-only order modal
     order-tracking/       guest lookup by order number and phone
@@ -70,11 +71,11 @@ This affects the product page. We build it statically with content and price. Th
 ## Data fetching
 
 - **Content.** `shared/api/content` runs in Server Components only, never in the browser. Requests are tagged (`catalog`, `product:{slug}`) so a publish can invalidate them precisely.
-- **Commerce API.** REST through `shared/api/commerce`. Reads that can run on the server do, for example shipping quotes. Writes such as add to cart and place order run from client components with the session cookie.
+- **Commerce API.** REST through `shared/api/commerce`. Reads that can run on the server do, for example shipping quotes. Writes such as add to cart and place order run from client components, and they go through our own route handlers rather than straight to the API.
 - **Revalidation.** After a publish, the API outbox worker calls `/api/revalidate` with a bearer secret, then we call `revalidateTag('product:{slug}')` and `revalidateTag('catalog')`. Tags are better than path lists. One product change should not force us to guess which filter pages contain it. The worker retries, and the route is safe to call twice. Next 16 wants a cache-life profile with every tag, and we purge with `max`.
 - **Preview.** `/api/preview` checks a token signed with `PREVIEW_SECRET` and bound to one product id, enables draft mode, and remembers which draft to render in an httpOnly cookie. Content requests then read the draft revision. Draft pages are `no-store` and carry `robots: noindex`. `/api/preview/exit` clears both.
 - **Live stock.** The variant picker is the only client component that talks to the API, and it does so through `/api/availability`, so the API host and its tokens never reach the browser. If the API is down that route answers an empty list and the page still renders.
-- **Cart.** The real cart lives in Redis behind the API. Zustand mirrors it for instant UI and syncs after every change. The store never calculates totals. Money always comes from the server.
+- **Cart.** The real cart lives in Redis behind the API, and Zustand mirrors it. Every mutation goes through `/api/cart*` — add, set quantity, remove — and the store replaces its whole view with the `CartView` the server answers. Adding bumps the header count on the spot and rolls that back if the write fails, and it is the only thing the store ever guesses at. Those route handlers own the `artmento_cart` cookie: httpOnly, `SameSite=Lax`, seven days, an opaque id minted on the first write and forwarded to the API as `x-cart-session`. Neither the session nor the API host ever reaches the browser. The store never computes a total. `itemCount`, every line total, `subtotalUah` and `checkoutReady` all come from the server, so the header count and the cart page cannot disagree with what checkout will charge. A `503` from the proxy puts the store into an unavailable state that says so and keeps the rest of the page working.
 
 ## i18n
 

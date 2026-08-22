@@ -35,9 +35,11 @@ Stock badges on cards come from build time and can be up to one hour old. This i
 1. The page renders statically: gallery, local text, spec block (metal, проба, вага, stones, certificate), variant list, price.
 2. On load, one client call asks for live stock for all SKUs of the group. Sold-out combinations become disabled in the picker.
 3. If engraving is on, we draw the buyer's text over the product image at `previewAnchor`. We check length against `maxChars` and allow only permitted characters.
-4. Add to cart sends `{ sku, quantity, engraving? }`. The API checks price and stock again in Postgres and returns the real cart. If the price changed, it returns `PRICE_CHANGED` and the UI shows the new price. We never accept it silently.
+4. Add to cart sends `{ sku, quantity }`. Adding a `sku` already in the cart raises that line's quantity instead of repeating it. The stored line keeps the price it was added at, and every read prices the cart again from the live catalog rows, so the answer is always the whole cart at today's prices.
 
-The cart lives in Redis for 7 days. Guests are keyed by a `sessionId` cookie. On login we merge the guest cart into the user cart.
+The cart lives in Redis for 7 days. Guests are keyed by an opaque session that the web app mints in an httpOnly cookie and forwards to the API as a header, so the id never reaches page JavaScript. On login we merge the guest cart into the user cart.
+
+The cart holds no stock. Nothing is reserved while an item sits in a cart, so two buyers can both hold the last ring and the first to place an order gets it. That makes a cart read a report, not a gate. A price that moved since the line was added comes back as a flag on the line: the new price is what is charged, the buyer is told it changed, and checkout stays open. A quantity above what is left keeps the quantity the buyer typed, says how many are left, and closes checkout until they fix it — the cart is only ready when no line is short or gone. Reservations arrive later, with order placement, in the same transaction as the order.
 
 ## Flow: checkout
 
@@ -80,7 +82,7 @@ Before publishing, the editor opens the draft through Next.js draft mode with a 
 | Cloudflare R2 | pages render, photos fall back to the `lqip` blur and alt text | a page without photos still sells better than an error |
 | API | catalog still browsable. Cart and checkout show a maintenance message | never pretend an order succeeded |
 | PostgreSQL | commerce and content routes return `503`. Browsing static pages works | no order without a saved record |
-| Redis | carts stop working and checkout is blocked with a clear message | a lost cart is better than a wrong price |
+| Redis | the cart answers `503`, the page says it is unavailable and checkout is blocked. Browsing keeps working | a lost cart is better than a wrong price |
 | Payment provider | that method is hidden, others stay. Pending orders wait for the webhook | reduce the menu, not the flow |
 | Carrier API | reuse a cached quote, else use a flat fallback rate marked for operator review | never block checkout on a third party |
 | Resend | email is queued and retried. Order state is not affected | email is not the transaction |

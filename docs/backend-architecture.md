@@ -64,7 +64,7 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 | Full tactical DDD everywhere | **Skip.** Aggregates and value objects only in `orders` and `inventory`. Elsewhere they are ceremony. |
 | Code generation as contract (`gen:permissions`) | **Skip.** `packages/shared-types` already holds shared contracts. Optional later: generate error codes into it. |
 | `createContextRuntime()` composition factory | **Skip.** Nest modules already compose a context. |
-| 15 contexts | **Skip.** We need the eleven above, and only `content`, `inventory` and `catalog` exist so far. More boundaries than domains is a cost, not a design. |
+| 15 contexts | **Skip.** We need the eleven above, and only `content`, `inventory`, `catalog` and `cart` exist so far. More boundaries than domains is a cost, not a design. |
 | Per-handler consistency flag | **Skip.** We write the rule down instead: same-transaction work is immediate, everything else goes through the outbox. |
 
 ## Context map
@@ -77,7 +77,7 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 | `shipping` | integration | Nova Poshta, Укрпошта, EasyPost adapters, quote cache |
 | `content` | supporting | product documents, variants, collections, media assets, revisions, publish. Facet landings, guides and redirects are planned |
 | `catalog` | supporting | storefront read model over content plus stock: price checks, availability, filter facets |
-| `cart` | supporting | Redis cart, guest session, merge on login |
+| `cart` | supporting | Redis cart under an opaque guest session, seven day TTL, stored lines priced from the catalog on every read. Merge on login is planned |
 | `notifications` | supporting | email through Resend, `uk` and `en` templates |
 | `users` | supporting | profile, addresses, roles |
 | `quotes` | supporting | custom order and corporate requests |
@@ -110,7 +110,7 @@ contexts/orders/
   api/orders.controller.ts  dto/
 ```
 
-Supporting contexts stay flat: `public-api.ts`, `<ctx>.module.ts`, one service, one entity, one controller, `dto/`. No `domain/` folder, no mappers.
+Supporting contexts stay flat: `public-api.ts`, `<ctx>.module.ts`, one service, one entity, one controller, `dto/`. No `domain/` folder, no mappers. `cart` is the one exception, and a small one: its store is a port in `domain/ports/` with a Redis adapter in `infrastructure/`, so the pricing rules can be tested without Redis.
 
 ## How a write flows
 
@@ -171,7 +171,11 @@ Every route below is served under the global `api` prefix, so `GET /catalog/avai
 | Route | Purpose | Caller |
 |---|---|---|
 | `GET /catalog/availability?skus=` | live stock and price per артикул | product page, cart, checkout |
-| `GET /cart`, `POST /cart/items`, `PATCH`, `DELETE` | cart in Redis | cart drawer, checkout |
+| `GET /cart` | the stored cart priced from live catalog rows | cart page, header count |
+| `POST /cart/items` | add one `sku`, or raise the quantity of a line already there | product page |
+| `PATCH /cart/items/:sku` | set one line's quantity | cart page |
+| `DELETE /cart/items/:sku` | drop one line | cart page |
+| `DELETE /cart` | empty the cart | order placement, once it exists |
 | `POST /shipping/quotes` | carrier options by country and weight | checkout |
 | `POST /orders` | checked order plus stock reservation | checkout confirm |
 | `POST /orders/one-click` | phone-only order | product page |
@@ -189,6 +193,8 @@ Every route below is served under the global `api` prefix, so `GET /catalog/avai
 | `POST /admin/content/products/:id/preview-token` | short-lived token bound to one product | `/admin` preview button |
 | `GET /admin/orders`, `PATCH /admin/orders/:id/status` | operations | `/admin` |
 | `GET /health` | readiness for Compose and uptime checks | infrastructure |
+
+Every cart route answers with the whole `CartView`, so a caller never assembles one from parts. Each one requires an `x-cart-session` header and answers `400` without it: the API holds no cookie for the cart, because the session is minted and kept by the web app, see [[frontend-architecture]]. When Redis is unreachable the cart answers `SERVICE_UNAVAILABLE` with a `503`, so a cart outage never takes the catalog down with it.
 
 ## Tests
 
