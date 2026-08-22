@@ -27,7 +27,7 @@ export const refreshSession = async (sessionId: string): Promise<void> => {
   store.set(sessionCookie(sessionId));
 };
 
-export const mintSession = async (): Promise<string> => {
+const mintSession = async (): Promise<string> => {
   const id = randomUUID();
   await refreshSession(id);
 

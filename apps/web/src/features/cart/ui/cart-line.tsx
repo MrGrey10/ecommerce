@@ -36,14 +36,14 @@ export function CartLine({ line, busy, onSetQuantity, onRemove }: Props) {
     setDraft(String(line.quantity));
   }
 
-  const shortStock =
+  const stockNote =
     line.available === 0
       ? t('product.outOfStock')
       : t('cart.insufficient', { count: line.available });
 
   const notes = [
     line.priceChanged && t('cart.priceChanged'),
-    line.availability === 'insufficient' && shortStock,
+    line.availability === 'insufficient' && stockNote,
     line.availability === 'unavailable' && t('cart.gone'),
   ];
 
