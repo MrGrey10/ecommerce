@@ -1,4 +1,4 @@
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModule } from '@nestjs/testing';
 import { AppModule } from '../src/app.module';
 import { CatalogPublicApi } from '../src/contexts/catalog/public-api';
 import appDataSource from '../src/database/data-source';
@@ -8,13 +8,14 @@ import {
 } from './published-product.fixture';
 
 describe('CatalogPublicApi.pricedLines', () => {
+  let moduleRef: TestingModule;
   let catalog: CatalogPublicApi;
   let fixtures: ContentFixtures;
 
   beforeAll(async () => {
     await appDataSource.initialize();
     fixtures = createContentFixtures(appDataSource);
-    const moduleRef = await Test.createTestingModule({
+    moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
     catalog = moduleRef.get(CatalogPublicApi);
@@ -22,6 +23,7 @@ describe('CatalogPublicApi.pricedLines', () => {
 
   afterAll(async () => {
     await fixtures.teardown();
+    await moduleRef.close();
     await appDataSource.destroy();
   });
 

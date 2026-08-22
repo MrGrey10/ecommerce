@@ -1,13 +1,35 @@
 import {
   Global,
   Inject,
+  Logger,
   Module,
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import Redis from 'ioredis';
+import Redis, { type RedisOptions } from 'ioredis';
 
 export const REDIS = Symbol('REDIS');
+
+const reasonOf = (error: Error & { code?: string }): string =>
+  error.message || error.code || error.name;
+
+export const createRedisClient = (
+  url: string,
+  options: RedisOptions = {},
+): Redis => {
+  const logger = new Logger('Redis');
+  const client = new Redis(url, {
+    maxRetriesPerRequest: 2,
+    lazyConnect: false,
+    ...options,
+  });
+
+  client.on('error', (error: Error) => {
+    logger.error(`redis is unreachable: ${reasonOf(error)}`);
+  });
+
+  return client;
+};
 
 @Global()
 @Module({
@@ -16,10 +38,7 @@ export const REDIS = Symbol('REDIS');
       provide: REDIS,
       inject: [ConfigService],
       useFactory: (config: ConfigService) =>
-        new Redis(config.getOrThrow<string>('REDIS_URL'), {
-          maxRetriesPerRequest: 2,
-          lazyConnect: false,
-        }),
+        createRedisClient(config.getOrThrow<string>('REDIS_URL')),
     },
   ],
   exports: [REDIS],

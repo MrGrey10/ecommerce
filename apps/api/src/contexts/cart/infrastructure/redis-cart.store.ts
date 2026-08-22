@@ -1,4 +1,5 @@
 import type Redis from 'ioredis';
+import { CartStoreUnavailableError } from '../cart-store-unavailable.error';
 import type { CartStore, StoredCart } from '../domain/ports/cart-store.port';
 
 const TTL_SECONDS = 604_800;
@@ -9,7 +10,9 @@ export class RedisCartStore implements CartStore {
   constructor(private readonly redis: Redis) {}
 
   async read(sessionId: string): Promise<StoredCart | null> {
-    const raw = await this.redis.get(keyFor(sessionId));
+    const raw = await this.orUnavailable(() =>
+      this.redis.get(keyFor(sessionId)),
+    );
 
     if (!raw) {
       return null;
@@ -23,19 +26,29 @@ export class RedisCartStore implements CartStore {
   }
 
   async write(sessionId: string, cart: StoredCart): Promise<void> {
-    await this.redis.set(
-      keyFor(sessionId),
-      JSON.stringify(cart),
-      'EX',
-      TTL_SECONDS,
+    await this.orUnavailable(() =>
+      this.redis.set(
+        keyFor(sessionId),
+        JSON.stringify(cart),
+        'EX',
+        TTL_SECONDS,
+      ),
     );
   }
 
   async clear(sessionId: string): Promise<void> {
-    await this.redis.del(keyFor(sessionId));
+    await this.orUnavailable(() => this.redis.del(keyFor(sessionId)));
   }
 
   async ttlSeconds(sessionId: string): Promise<number> {
-    return this.redis.ttl(keyFor(sessionId));
+    return this.orUnavailable(() => this.redis.ttl(keyFor(sessionId)));
+  }
+
+  private async orUnavailable<T>(operation: () => Promise<T>): Promise<T> {
+    try {
+      return await operation();
+    } catch (cause) {
+      throw new CartStoreUnavailableError(cause);
+    }
   }
 }

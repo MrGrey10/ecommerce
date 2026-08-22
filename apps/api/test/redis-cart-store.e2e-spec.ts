@@ -1,5 +1,7 @@
 import Redis from 'ioredis';
+import { CartStoreUnavailableError } from '../src/contexts/cart/cart-store-unavailable.error';
 import { RedisCartStore } from '../src/contexts/cart/infrastructure/redis-cart.store';
+import { createRedisClient } from '../src/system/redis/redis.module';
 
 describe('RedisCartStore', () => {
   let redis: Redis;
@@ -73,5 +75,45 @@ describe('RedisCartStore', () => {
     await redis.set(`cart:${id}`, 'not json');
 
     expect(await store.read(id)).toBeNull();
+  });
+
+  describe('when redis is unreachable', () => {
+    let offline: Redis;
+    let offlineStore: RedisCartStore;
+
+    beforeAll(() => {
+      offline = createRedisClient('redis://localhost:6399', {
+        connectTimeout: 200,
+        maxRetriesPerRequest: 1,
+        disconnectTimeout: 100,
+      });
+      offlineStore = new RedisCartStore(offline);
+    });
+
+    afterAll(() => {
+      offline.disconnect();
+    });
+
+    it('handles its own error events, so an outage logs instead of printing a raw driver stack', () => {
+      expect(offline.listenerCount('error')).toBeGreaterThan(0);
+    });
+
+    it('fails a read with an error the api can answer 503 to', async () => {
+      await expect(offlineStore.read(session())).rejects.toBeInstanceOf(
+        CartStoreUnavailableError,
+      );
+      await expect(offlineStore.read(session())).rejects.toMatchObject({
+        code: 'SERVICE_UNAVAILABLE',
+      });
+    });
+
+    it('fails a write the same way', async () => {
+      await expect(
+        offlineStore.write(session(), {
+          lines: [],
+          updatedAt: '2026-08-22T10:00:00.000Z',
+        }),
+      ).rejects.toBeInstanceOf(CartStoreUnavailableError);
+    });
   });
 });

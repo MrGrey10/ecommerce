@@ -1,16 +1,21 @@
 import { ConfigService } from '@nestjs/config';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModule } from '@nestjs/testing';
 import { AppModule } from '../src/app.module';
 
 describe('boot configuration', () => {
+  let moduleRef: TestingModule;
   let config: ConfigService;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
+    moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
     config = moduleRef.get(ConfigService);
+  });
+
+  afterAll(async () => {
+    await moduleRef.close();
   });
 
   it('serves values that went through the schema, not raw strings', () => {

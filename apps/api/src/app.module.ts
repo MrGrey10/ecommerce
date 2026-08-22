@@ -5,7 +5,9 @@ import { HealthModule } from './health/health.module';
 import { DatabaseModule } from './database/database.module';
 import { ContentModule } from './contexts/content/content.module';
 import { CatalogModule } from './contexts/catalog/catalog.module';
+import { CartModule } from './contexts/cart/cart.module';
 import { OutboxModule } from './system/outbox/outbox.module';
+import { RedisModule } from './system/redis/redis.module';
 
 @Module({
   imports: [
@@ -15,8 +17,10 @@ import { OutboxModule } from './system/outbox/outbox.module';
       validate: (raw: Record<string, unknown>) => parseApiEnv(raw),
     }),
     DatabaseModule,
+    RedisModule,
     ContentModule,
     CatalogModule,
+    CartModule,
     OutboxModule,
     HealthModule,
   ],

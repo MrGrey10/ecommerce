@@ -1,6 +1,6 @@
 import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
 import { CatalogPublicApi } from './public-api';
-import { SkuNotInCatalogError } from './sku-not-in-catalog.error';
+import { SkuNotInCatalogError } from '../../system/errors/sku-not-in-catalog.error';
 
 interface AvailabilityResponse {
   sku: string;

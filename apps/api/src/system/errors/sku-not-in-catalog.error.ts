@@ -1,4 +1,4 @@
-import { DomainError } from '../../system/errors/domain.error';
+import { DomainError } from './domain.error';
 
 export class SkuNotInCatalogError extends DomainError {
   readonly code = 'NOT_FOUND';
