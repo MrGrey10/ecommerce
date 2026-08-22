@@ -37,7 +37,7 @@ Stock badges on cards come from build time and can be up to one hour old. This i
 3. If engraving is on, we draw the buyer's text over the product image at `previewAnchor`. We check length against `maxChars` and allow only permitted characters.
 4. Add to cart sends `{ sku, quantity }`. Adding a `sku` already in the cart raises that line's quantity instead of repeating it. The stored line keeps the price it was added at, and every read prices the cart again from the live catalog rows, so the answer is always the whole cart at today's prices.
 
-The cart lives in Redis for 7 days. Guests are keyed by an opaque session that the web app mints in an httpOnly cookie and forwards to the API as a header, so the id never reaches page JavaScript. On login we merge the guest cart into the user cart.
+The cart lives in Redis for 7 days. Guests are keyed by an opaque session that the web app mints in an httpOnly cookie and forwards to the API as a header, so the id never reaches page JavaScript. Merging a guest cart into an account on login is planned, and waits on the `users` context.
 
 The cart holds no stock. Nothing is reserved while an item sits in a cart, so two buyers can both hold the last ring and the first to place an order gets it. That makes a cart read a report, not a gate. A price that moved since the line was added comes back as a flag on the line: the new price is what is charged, the buyer is told it changed, and checkout stays open. A quantity above what is left keeps the quantity the buyer typed, says how many are left, and closes checkout until they fix it — the cart is only ready when no line is short or gone. Reservations arrive later, with order placement, in the same transaction as the order.
 
