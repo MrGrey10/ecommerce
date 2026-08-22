@@ -40,6 +40,7 @@ export function CartDrawer({ view, status, onSetQuantity, onRemove }: Props) {
               <CartLine
                 key={line.sku}
                 line={line}
+                busy={status === 'loading'}
                 onSetQuantity={onSetQuantity}
                 onRemove={onRemove}
               />

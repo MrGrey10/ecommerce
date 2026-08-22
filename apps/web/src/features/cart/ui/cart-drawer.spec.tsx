@@ -1,7 +1,9 @@
+import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import type { CartView } from '@art-mento/shared-types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import messages from '../../../../messages/en.json';
 import { CartDrawer } from './cart-drawer';
 
@@ -33,17 +35,22 @@ const view = (over: Partial<CartView> = {}): CartView => ({
   ...over,
 });
 
-const renderDrawer = (cart: CartView) =>
-  render(
-    <NextIntlClientProvider locale="en" messages={messages}>
-      <CartDrawer
-        view={cart}
-        status="idle"
-        onSetQuantity={() => undefined}
-        onRemove={() => undefined}
-      />
-    </NextIntlClientProvider>,
-  );
+const drawer = (cart: CartView, over: Partial<ComponentProps<typeof CartDrawer>> = {}) => (
+  <NextIntlClientProvider locale="en" messages={messages}>
+    <CartDrawer
+      view={cart}
+      status="idle"
+      onSetQuantity={() => undefined}
+      onRemove={() => undefined}
+      {...over}
+    />
+  </NextIntlClientProvider>
+);
+
+const renderDrawer = (cart: CartView, over: Partial<ComponentProps<typeof CartDrawer>> = {}) =>
+  render(drawer(cart, over));
+
+const quantityField = () => screen.getByLabelText<HTMLInputElement>(messages.cart.quantity);
 
 describe('CartDrawer', () => {
   it('says the cart is empty when it is', () => {
@@ -71,7 +78,7 @@ describe('CartDrawer', () => {
     expect(screen.getByRole('button', { name: /checkout/i }).hasAttribute('disabled')).toBe(false);
   });
 
-  it('refuses checkout while a line has too little stock', () => {
+  it('refuses checkout while a line has too little stock, and says how little', () => {
     renderDrawer(
       view({
         lines: [line({ availability: 'insufficient', available: 1 })],
@@ -80,21 +87,97 @@ describe('CartDrawer', () => {
       }),
     );
 
+    expect(screen.getByText(messages.cart.insufficient.replace('{count}', '1'))).toBeDefined();
+    expect(screen.getByRole('button', { name: /checkout/i }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('says an article is gone when it is no longer for sale', () => {
+    renderDrawer(
+      view({
+        lines: [line({ availability: 'unavailable', available: 0 })],
+        issues: [{ sku: 'AM-1', kind: 'unavailable' }],
+        checkoutReady: false,
+      }),
+    );
+
+    expect(screen.getByText(messages.cart.gone)).toBeDefined();
     expect(screen.getByRole('button', { name: /checkout/i }).hasAttribute('disabled')).toBe(true);
   });
 
   it('says so when the cart cannot be reached', () => {
-    render(
-      <NextIntlClientProvider locale="en" messages={messages}>
-        <CartDrawer
-          view={view()}
-          status="unavailable"
-          onSetQuantity={() => undefined}
-          onRemove={() => undefined}
-        />
-      </NextIntlClientProvider>,
-    );
+    renderDrawer(view(), { status: 'unavailable' });
 
     expect(screen.getByText(messages.cart.unavailable)).toBeDefined();
+  });
+
+  it('commits a two-digit quantity once, as it was typed', async () => {
+    const onSetQuantity = vi.fn();
+    renderDrawer(view(), { onSetQuantity });
+
+    await userEvent.clear(quantityField());
+    await userEvent.type(quantityField(), '10');
+    await userEvent.tab();
+
+    expect(onSetQuantity.mock.calls).toEqual([['AM-1', 10]]);
+  });
+
+  it('commits the typed quantity when the field is submitted with Enter', async () => {
+    const onSetQuantity = vi.fn();
+    renderDrawer(view(), { onSetQuantity });
+
+    await userEvent.clear(quantityField());
+    await userEvent.type(quantityField(), '7{Enter}');
+
+    expect(onSetQuantity.mock.calls).toEqual([['AM-1', 7]]);
+  });
+
+  it('commits nothing while the typed quantity is out of range', async () => {
+    const onSetQuantity = vi.fn();
+    renderDrawer(view(), { onSetQuantity });
+
+    await userEvent.clear(quantityField());
+    await userEvent.type(quantityField(), '99');
+    await userEvent.tab();
+
+    expect(onSetQuantity).not.toHaveBeenCalled();
+    expect(quantityField().value).toBe('2');
+  });
+
+  it('leaves the quantity alone when the field is left untouched', async () => {
+    const onSetQuantity = vi.fn();
+    renderDrawer(view(), { onSetQuantity });
+
+    await userEvent.click(quantityField());
+    await userEvent.tab();
+
+    expect(onSetQuantity).not.toHaveBeenCalled();
+  });
+
+  it('drops a typed quantity for the one the server priced', async () => {
+    const { rerender } = renderDrawer(view());
+
+    await userEvent.clear(quantityField());
+    await userEvent.type(quantityField(), '9');
+
+    expect(quantityField().value).toBe('9');
+
+    rerender(drawer(view({ lines: [line({ quantity: 3 })], itemCount: 3 })));
+
+    expect(quantityField().value).toBe('3');
+  });
+
+  it('locks the quantity while a change is in flight', () => {
+    renderDrawer(view(), { status: 'loading' });
+
+    expect(quantityField().disabled).toBe(true);
+  });
+
+  it('removes the line whose remove button was pressed', async () => {
+    const onRemove = vi.fn();
+    renderDrawer(view(), { onRemove });
+
+    await userEvent.click(screen.getByRole('button', { name: /remove/i }));
+
+    expect(onRemove.mock.calls).toEqual([['AM-1']]);
   });
 });

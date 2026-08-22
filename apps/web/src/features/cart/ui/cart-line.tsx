@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -17,25 +18,42 @@ const COLOR_KEY = {
 
 interface Props {
   line: CartLineView;
+  busy: boolean;
   onSetQuantity: (sku: string, quantity: number) => void;
   onRemove: (sku: string) => void;
 }
 
-export function CartLine({ line, onSetQuantity, onRemove }: Props) {
+export function CartLine({ line, busy, onSetQuantity, onRemove }: Props) {
   const t = useTranslations();
   const locale = localeOf(useLocale());
   const name = pickLocalized(line.name, locale);
   const quantityId = `cart-quantity-${line.sku}`;
+  const [draft, setDraft] = useState(String(line.quantity));
+  const [pricedQuantity, setPricedQuantity] = useState(line.quantity);
+
+  if (pricedQuantity !== line.quantity) {
+    setPricedQuantity(line.quantity);
+    setDraft(String(line.quantity));
+  }
+
   const notes = [
     line.priceChanged && t('cart.priceChanged'),
     line.availability === 'insufficient' && t('cart.insufficient', { count: line.available }),
     line.availability === 'unavailable' && t('cart.gone'),
   ];
 
-  const requestQuantity = (value: string) => {
-    const quantity = Number(value);
+  const commitQuantity = () => {
+    const quantity = Number(draft);
+    const withinRange =
+      Number.isInteger(quantity) && quantity >= 1 && quantity <= CART_MAX_QUANTITY;
 
-    if (Number.isInteger(quantity) && quantity >= 1 && quantity <= CART_MAX_QUANTITY) {
+    if (!withinRange) {
+      setDraft(String(line.quantity));
+
+      return;
+    }
+
+    if (quantity !== line.quantity) {
       onSetQuantity(line.sku, quantity);
     }
   };
@@ -91,9 +109,16 @@ export function CartLine({ line, onSetQuantity, onRemove }: Props) {
             inputMode="numeric"
             min={1}
             max={CART_MAX_QUANTITY}
-            value={line.quantity}
-            onChange={(event) => requestQuantity(event.target.value)}
-            className="type-price w-16 rounded-sm border border-ink-300 bg-paper px-2 py-1 text-center text-sm"
+            value={draft}
+            disabled={busy}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={commitQuantity}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.currentTarget.blur();
+              }
+            }}
+            className="type-price w-16 rounded-sm border border-ink-300 bg-paper px-2 py-1 text-center text-sm disabled:text-ink-300"
           />
           <button
             type="button"

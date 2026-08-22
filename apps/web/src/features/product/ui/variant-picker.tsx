@@ -159,7 +159,7 @@ export function VariantPicker({
           disabled
           className="w-full cursor-not-allowed rounded-sm border border-ink-300 px-6 py-4 text-sm text-ink-600"
         >
-          {t('outOfStock')}
+          {t('addToCart')}
         </button>
       ) : (
         action
