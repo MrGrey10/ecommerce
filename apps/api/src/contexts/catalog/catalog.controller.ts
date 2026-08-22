@@ -1,6 +1,5 @@
 import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
-import { ContentPublicApi } from '../content/public-api';
-import { InventoryPublicApi } from '../inventory/public-api';
+import { CatalogPublicApi } from './public-api';
 import { SkuNotInCatalogError } from './sku-not-in-catalog.error';
 
 interface AvailabilityResponse {
@@ -12,10 +11,7 @@ interface AvailabilityResponse {
 
 @Controller('catalog')
 export class CatalogController {
-  constructor(
-    private readonly content: ContentPublicApi,
-    private readonly inventory: InventoryPublicApi,
-  ) {}
+  constructor(private readonly catalog: CatalogPublicApi) {}
 
   @Get('availability')
   async availability(
@@ -30,26 +26,20 @@ export class CatalogController {
       throw new BadRequestException('skus is required');
     }
 
-    const variants = await this.content.findVariants(requested);
+    const lines = await this.catalog.pricedLines(requested);
     const missing = requested.filter(
-      (sku) => !variants.some((variant) => variant.sku === sku),
+      (sku) => !lines.some((line) => line.sku === sku),
     );
 
     if (missing.length > 0) {
       throw new SkuNotInCatalogError(missing);
     }
 
-    const stock = await this.inventory.getAvailability(requested);
-
-    return variants.map((variant) => {
-      const item = stock.find((entry) => entry.sku === variant.sku);
-
-      return {
-        sku: variant.sku,
-        available: item?.available ?? 0,
-        priceUah: variant.priceUah,
-        isMadeToOrder: item?.isMadeToOrder ?? variant.madeToOrderDays !== null,
-      };
-    });
+    return lines.map((line) => ({
+      sku: line.sku,
+      available: line.available,
+      priceUah: line.priceUah,
+      isMadeToOrder: line.isMadeToOrder,
+    }));
   }
 }
