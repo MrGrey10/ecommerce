@@ -56,7 +56,7 @@ Ukraine gets Nova Poshta and Укрпошта, and can pay by LiqPay, card, cryp
 
 ## Flow: payment confirmation
 
-The redirect back from a provider is a hint, not proof. Truth arrives at `/webhooks/{provider}`. We check the signature first. Then we insert the event id into `processed_webhook_events`, where a unique index blocks duplicates. Then the order moves from `pending` to `paid`, reservations turn into real stock decrements, a confirmation email is queued in the order locale, and the operator is notified.
+The redirect back from a provider is a hint, not proof. Truth arrives at `/webhooks/{provider}`. We check the signature first. Then we insert the provider and event id into `orders.processed_event`, where a unique index blocks duplicates. Then the order moves from `pending` to `paid`, reservations turn into real stock decrements, a confirmation email is queued in the order locale, and the operator is notified.
 
 A repeated webhook does nothing and returns `200`. If payment never arrives, a sweep job releases the reservations and stock returns to the pool.
 

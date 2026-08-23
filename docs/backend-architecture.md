@@ -41,7 +41,7 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 | Unit of Work | `dataSource.transaction(...)` around a command handler's body | order plus reservations commit together or not at all. An explicit callback keeps the boundary visible at the call site; a decorator would hide it in an AsyncLocalStorage context |
 | Command / Query split | `application/commands/` vs `application/queries/` | writes go through the domain. Reads may query SQL directly |
 | Transactional Outbox | `outbox` table, `OutboxPublisher` worker | a payment webhook must never lose the confirmation email |
-| Inbox / Idempotent Consumer | `processed_events` table, dedupe by `event.id` | providers retry. Handlers must be safe to run twice |
+| Inbox / Idempotent Consumer | `orders.processed_event` table, dedupe by provider and event id | providers retry. Handlers must be safe to run twice |
 | Publish–Subscribe | `@OnDomainEvent` on top of Nest EventEmitter | contexts react without importing each other |
 | Cache-Aside | `NbuRateCache`, `ShippingQuoteCache` | ask Redis, on miss compute and store |
 | Graceful Degradation | carrier and provider adapters | one broken carrier must not block checkout |
@@ -150,7 +150,7 @@ Every move appends an `OrderEvent` row: actor, time, from, to, reason. Operators
 ## Webhooks: inbox first
 
 1. Verify the signature before parsing: Stripe `constructEvent`, LiqPay SHA1, NOWPayments HMAC.
-2. Insert `event.id` into `processed_events`. A unique index makes a repeat a no-op that returns `200`.
+2. Insert the provider and event id into `orders.processed_event`. A unique index makes a repeat a no-op that returns `200`.
 3. Load the order aggregate, call `order.pay(...)`, save, write outbox rows. One transaction.
 4. The outbox worker sends the email and notifies the operator after commit.
 
