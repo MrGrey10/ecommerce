@@ -79,7 +79,7 @@
 - Consumes: `skuSchema` from `src/content/product.ts`, `LocalizedString` from `src/index.ts`
 - Produces: `DELIVERY_METHODS`, `deliveryMethodSchema`, `orderStatusSchema`, `placeOrderInputSchema`, `ORDER_RESERVATION_MINUTES = 15`, types `OrderStatus`, `DeliveryMethod`, `PlaceOrderInput`, `OrderLineView`, `OrderView`, `PlacedOrder`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `packages/shared-types/src/orders/orders.spec.ts`:
 
@@ -163,12 +163,12 @@ describe('placeOrderInputSchema', () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pnpm --filter @art-mento/shared-types test`
 Expected: FAIL, `Cannot find module './orders'`.
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 `packages/shared-types/src/orders/orders.ts`:
 
@@ -265,12 +265,12 @@ Add to `packages/shared-types/src/index.ts`, after the cart export:
 export * from './orders/orders';
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `pnpm --filter @art-mento/shared-types test`
 Expected: PASS. Then `pnpm --filter @art-mento/shared-types build`, so both apps see the new types.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/shared-types
@@ -290,7 +290,7 @@ git commit -m "feat: add order placement contracts"
 
 `payment_provider` and `payment_reference` are nullable here and stay unwritten until plan 2, so the order table does not change shape when the rail arrives. `orders.processed_event` belongs to plan 2, which is the only thing that reads it.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `apps/api/test/orders-schema.e2e-spec.ts`:
 
@@ -410,12 +410,12 @@ describe('orders schema', () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- orders-schema`
 Expected: FAIL, `relation "orders.order" does not exist`.
 
-- [ ] **Step 3: Write the migration**
+- [x] **Step 3: Write the migration**
 
 `apps/api/src/migrations/1756000000000-CreateOrders.ts`:
 
@@ -546,7 +546,7 @@ export class CreateOrders1756000000000 implements MigrationInterface {
 
 `uq_reservation_order_sku` is the "one active reservation per line" uniqueness `docs/backend-architecture.md` names.
 
-- [ ] **Step 4: Run the migration and the test**
+- [x] **Step 4: Run the migration and the test**
 
 Run:
 ```bash
@@ -555,7 +555,7 @@ pnpm --filter @art-mento/api test:e2e -- orders-schema
 ```
 Expected: PASS, 7 tests. `test:e2e` migrates `artmento_test` itself; `migration:run` is for the dev database you will use by hand in Task 12.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/migrations apps/api/test/orders-schema.e2e-spec.ts
@@ -586,7 +586,7 @@ commit(orderId: string): Promise<void>
 
 `reserve` throws `StockInsufficientError` when a line cannot be held. A made-to-order sku is skipped rather than reserved: it has no stock, and `inventory.stock_item` carries `CHECK (reserved_count <= stock_count)`, so reserving one would be refused by the database anyway.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `apps/api/test/inventory-reservation.e2e-spec.ts`:
 
@@ -697,12 +697,12 @@ describe('InventoryPublicApi reservations', () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- inventory-reservation`
 Expected: FAIL, `inventory.reserve is not a function`.
 
-- [ ] **Step 3: Write the error**
+- [x] **Step 3: Write the error**
 
 `apps/api/src/contexts/inventory/stock-insufficient.error.ts`:
 
@@ -718,7 +718,7 @@ export class StockInsufficientError extends DomainError {
 }
 ```
 
-- [ ] **Step 4: Write the implementation**
+- [x] **Step 4: Write the implementation**
 
 Add to `apps/api/src/contexts/inventory/public-api.ts`:
 
@@ -818,12 +818,12 @@ Import `StockInsufficientError` at the top of the file.
 
 The `FOR UPDATE` with `ORDER BY sku` is what stops two concurrent placements from deadlocking: both take the same rows in the same order.
 
-- [ ] **Step 5: Run test to verify it passes**
+- [x] **Step 5: Run test to verify it passes**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- inventory-reservation`
 Expected: PASS, 7 tests. Then `pnpm --filter @art-mento/api exec tsc --noEmit` and `pnpm --filter @art-mento/api lint`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/api/src/contexts/inventory apps/api/test/inventory-reservation.e2e-spec.ts
@@ -869,7 +869,7 @@ export interface SnapshotLine {
 
 `CartCatalogLine` cannot serve here: it carries the card image and no проба, weight, assay mark or stones. ПКМУ №460 requires those on a sale document.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `apps/api/test/content-snapshot.e2e-spec.ts`:
 
@@ -924,12 +924,12 @@ describe('ContentPublicApi.findSnapshotLines', () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- content-snapshot`
 Expected: FAIL, `content.findSnapshotLines is not a function`.
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Add to `apps/api/src/contexts/content/public-api.ts`:
 
@@ -994,12 +994,12 @@ and the method, inside the class:
   }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- content-snapshot`
 Expected: PASS, 4 tests. Then `pnpm --filter @art-mento/api exec tsc --noEmit`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/contexts/content/public-api.ts apps/api/test/content-snapshot.e2e-spec.ts
@@ -1018,7 +1018,7 @@ git commit -m "feat: let the content facade answer a sale snapshot"
 - Consumes: `ContentPublicApi.findSnapshotLines`, `InventoryPublicApi.getAvailability`
 - Produces: `CatalogPublicApi.snapshotLines(skus: string[]): Promise<SnapshotPricedLine[]>` where `SnapshotPricedLine` is `SnapshotLine & { available: number; isMadeToOrder: boolean }`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `apps/api/test/catalog-snapshot.e2e-spec.ts`:
 
@@ -1072,12 +1072,12 @@ describe('CatalogPublicApi.snapshotLines', () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- catalog-snapshot`
 Expected: FAIL, `catalog.snapshotLines is not a function`.
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Add to `apps/api/src/contexts/catalog/public-api.ts`:
 
@@ -1118,12 +1118,12 @@ and the method, inside the class:
 
 Import `type SnapshotLine` from `../content/public-api` alongside the existing `CartCatalogLine` import.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- catalog-snapshot`
 Expected: PASS, 3 tests. Then `pnpm --filter @art-mento/api exec tsc --noEmit` and `pnpm --filter @art-mento/api lint`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/contexts/catalog/public-api.ts apps/api/test/catalog-snapshot.e2e-spec.ts
@@ -1159,7 +1159,7 @@ order.toProps(): OrderProps
 order.transitions: OrderTransition[]
 ```
 
-- [ ] **Step 1: Write the failing value-object test**
+- [x] **Step 1: Write the failing value-object test**
 
 `apps/api/src/contexts/orders/domain/value-objects/order-number.vo.spec.ts`:
 
@@ -1202,12 +1202,12 @@ describe('Money', () => {
 });
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pnpm --filter @art-mento/api exec jest src/contexts/orders/domain/value-objects`
 Expected: FAIL, cannot find `./money.vo`.
 
-- [ ] **Step 3: Write the value objects**
+- [x] **Step 3: Write the value objects**
 
 `apps/api/src/contexts/orders/domain/value-objects/money.vo.ts`:
 
@@ -1271,7 +1271,7 @@ export class Phone {
 }
 ```
 
-- [ ] **Step 4: Write the failing aggregate test**
+- [x] **Step 4: Write the failing aggregate test**
 
 `apps/api/src/contexts/orders/domain/entities/order.aggregate.spec.ts`:
 
@@ -1375,12 +1375,12 @@ describe('Order', () => {
 });
 ```
 
-- [ ] **Step 5: Run it and watch it fail**
+- [x] **Step 5: Run it and watch it fail**
 
 Run: `pnpm --filter @art-mento/api exec jest src/contexts/orders/domain/entities`
 Expected: FAIL, cannot find `./order.aggregate`.
 
-- [ ] **Step 6: Write the aggregate, its event and its error**
+- [x] **Step 6: Write the aggregate, its event and its error**
 
 `apps/api/src/contexts/orders/domain/errors/invalid-transition.error.ts`:
 
@@ -1569,12 +1569,12 @@ export class Order extends AggregateRoot {
 
 `pay` is here rather than in plan 2 because the whitelist is what makes the transition safe, and plan 2 only calls it.
 
-- [ ] **Step 7: Run both suites and watch them pass**
+- [x] **Step 7: Run both suites and watch them pass**
 
 Run: `pnpm --filter @art-mento/api exec jest src/contexts/orders`
 Expected: PASS, 16 tests. Then `pnpm --filter @art-mento/api exec tsc --noEmit`.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add apps/api/src/contexts/orders
@@ -1614,7 +1614,7 @@ export const ORDER_REPOSITORIES: unique symbol;
 
 `save` writes the order, replaces its lines, and appends one `order_event` row per transition the aggregate recorded, then clears them.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `apps/api/test/order-repository.e2e-spec.ts`:
 
@@ -1721,12 +1721,12 @@ describe('order repository', () => {
 });
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- order-repository`
 Expected: FAIL, cannot find `order.repository`.
 
-- [ ] **Step 3: Write the repository interface**
+- [x] **Step 3: Write the repository interface**
 
 `apps/api/src/contexts/orders/domain/repositories/order.repository.ts`:
 
@@ -1748,7 +1748,7 @@ export interface OrderRepositoryFactory<TScope = unknown> {
 export const ORDER_REPOSITORIES = Symbol('ORDER_REPOSITORIES');
 ```
 
-- [ ] **Step 4: Write the entities**
+- [x] **Step 4: Write the entities**
 
 `apps/api/src/contexts/orders/infrastructure/db/order.entity.ts`:
 
@@ -1873,7 +1873,7 @@ export class OrderEventEntity {
 }
 ```
 
-- [ ] **Step 5: Write the mapper and the repository**
+- [x] **Step 5: Write the mapper and the repository**
 
 `apps/api/src/contexts/orders/infrastructure/db/mappers/order.mapper.ts`:
 
@@ -2044,12 +2044,12 @@ export class TypeOrmOrderRepositoryFactory implements OrderRepositoryFactory<Ent
 }
 ```
 
-- [ ] **Step 6: Run it and watch it pass**
+- [x] **Step 6: Run it and watch it pass**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- order-repository`
 Expected: PASS, 5 tests. Then `pnpm --filter @art-mento/api exec tsc --noEmit` and `pnpm --filter @art-mento/api lint`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/src/contexts/orders apps/api/test/order-repository.e2e-spec.ts
@@ -2074,7 +2074,7 @@ git commit -m "feat: persist an order and its audit trail"
 
 `CartPublicApi.read` needs the manager-scoped catalog, but the cart lives in Redis and cannot join the transaction. So the cart is read **before** the transaction opens, and cleared **after** it commits. The order is built from the lines the cart returned, repriced inside the transaction.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `apps/api/test/orders-api.e2e-spec.ts`:
 
@@ -2259,12 +2259,12 @@ describe('orders HTTP surface', () => {
 });
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- orders-api`
 Expected: FAIL, every route 404 because no controller exists.
 
-- [ ] **Step 3: Write the errors**
+- [x] **Step 3: Write the errors**
 
 `apps/api/src/contexts/orders/domain/errors/price-changed.error.ts`:
 
@@ -2302,7 +2302,7 @@ export class EmptyCartError extends ValidationFailedError {
 }
 ```
 
-- [ ] **Step 4: Write the handler**
+- [x] **Step 4: Write the handler**
 
 `apps/api/src/contexts/orders/application/commands/place-order.handler.ts`:
 
@@ -2443,7 +2443,7 @@ export class PlaceOrderHandler {
 
 The cart is cleared after the commit, never inside it: Redis cannot roll back with Postgres, so a cart emptied by a transaction that then failed would lose the buyer's basket.
 
-- [ ] **Step 5: Write the query, the controller, the module and the facade**
+- [x] **Step 5: Write the query, the controller, the module and the facade**
 
 `apps/api/src/contexts/orders/application/queries/get-order-by-token.query.ts`:
 
@@ -2674,12 +2674,12 @@ export class OrdersModule {}
 
 In `app.module.ts`, add `OrdersModule` to `imports`. `CartModule` must export `CartPublicApi` — it already does.
 
-- [ ] **Step 6: Run it and watch it pass**
+- [x] **Step 6: Run it and watch it pass**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- orders-api`
 Expected: PASS, 8 tests. Then the whole suite: `pnpm --filter @art-mento/api test:e2e`, `pnpm --filter @art-mento/api exec tsc --noEmit`, `pnpm --filter @art-mento/api lint`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/src apps/api/test/orders-api.e2e-spec.ts
@@ -2699,7 +2699,7 @@ git commit -m "feat: place an order that reserves stock"
 - Consumes: `ORDER_REPOSITORIES`, `InventoryPublicApi.release`, `OutboxService`
 - Produces: `ReleaseExpiredReservationsJob.run(): Promise<number>` — the number of orders it cancelled. The `@Cron` decorator calls `run` every minute; the test calls it directly so it never waits on a timer.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `apps/api/test/reservation-sweep.e2e-spec.ts`:
 
@@ -2829,12 +2829,12 @@ describe('reservation sweep', () => {
 });
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- reservation-sweep`
 Expected: FAIL, cannot find `release-expired-reservations.job`.
 
-- [ ] **Step 3: Write the job**
+- [x] **Step 3: Write the job**
 
 `apps/api/src/contexts/orders/application/jobs/release-expired-reservations.job.ts`:
 
@@ -2906,12 +2906,12 @@ Add `ReleaseExpiredReservationsJob` to the `providers` of `orders.module.ts`. `S
 
 The status is re-checked inside the transaction because a webhook in plan 2 may have paid the order between the query and the lock.
 
-- [ ] **Step 4: Run it and watch it pass**
+- [x] **Step 4: Run it and watch it pass**
 
 Run: `pnpm --filter @art-mento/api test:e2e -- reservation-sweep`
 Expected: PASS, 4 tests. Then `pnpm --filter @art-mento/api test:e2e`, `tsc --noEmit`, `lint`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/contexts/orders apps/api/test/reservation-sweep.e2e-spec.ts
@@ -2933,7 +2933,7 @@ git commit -m "feat: release reservations a buyer abandoned"
 
 Route modules export handlers only — `next build` type-checks them against generated types and rejects anything else. Helpers belong in `shared/api/`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `apps/web/src/app/api/orders/route.spec.ts`:
 
@@ -3054,12 +3054,12 @@ describe('POST /api/orders', () => {
 });
 ```
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pnpm --filter @art-mento/web exec vitest run src/app/api/orders`
 Expected: FAIL, cannot find `./route`.
 
-- [ ] **Step 3: Write the client**
+- [x] **Step 3: Write the client**
 
 `apps/web/src/shared/api/orders.ts`:
 
@@ -3116,7 +3116,7 @@ export const readOrder = (token: string): Promise<OrderView> =>
 
 `CartApiError` gains an optional fourth constructor parameter, `readonly details?: unknown`, so a `PRICE_CHANGED` body survives the hop. Add it to `apps/web/src/shared/api/cart.ts` without changing its existing three.
 
-- [ ] **Step 4: Write the routes**
+- [x] **Step 4: Write the routes**
 
 `apps/web/src/app/api/orders/route.ts`:
 
@@ -3181,12 +3181,12 @@ export const answerOrder = async <T>(
 };
 ```
 
-- [ ] **Step 5: Run it and watch it pass**
+- [x] **Step 5: Run it and watch it pass**
 
 Run: `pnpm --filter @art-mento/web exec vitest run src/app/api/orders`
 Expected: PASS, 3 tests. Then `pnpm --filter @art-mento/web test`, `pnpm --filter @art-mento/web type-check`, `pnpm --filter @art-mento/web lint`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/shared/api apps/web/src/app/api/orders
@@ -3208,11 +3208,11 @@ git commit -m "feat: proxy order placement"
 - Consumes: `useCart` from `@/features/cart/model/store` — **not allowed**: a feature may not import another feature. The checkout page reads the cart server-side is also wrong, because the cart is per-session in Redis behind the proxy. So the cart summary is passed into `CheckoutForm` as a prop by the page, which may import both features.
 - Produces: `useCheckout()` with `{ status, error, place }`, `status: 'idle' | 'placing' | 'failed'`
 
-- [ ] **Step 1: Add `checkout` to the boundary rule**
+- [x] **Step 1: Add `checkout` to the boundary rule**
 
 In `apps/web/eslint.config.mjs`, extend the array to `["admin", "cart", "catalog", "checkout", "product"]`. Without this the new feature is unguarded and could import `features/cart` unnoticed.
 
-- [ ] **Step 2: Add the message keys**
+- [x] **Step 2: Add the message keys**
 
 In both `messages/uk.json` and `messages/en.json`, add a `checkout` namespace. English:
 
@@ -3242,7 +3242,7 @@ In both `messages/uk.json` and `messages/en.json`, add a `checkout` namespace. E
 
 Ukrainian, same keys: `Оформлення`, `Ім'я`, `Телефон`, `Email (необов'язково)`, `Доставка`, `Відділення або адреса`, `Разом`, `Доставка`, `До сплати`, `Замовити`, `Оформлюємо…`, `Ваш кошик порожній.`, `Ціна змінилася, поки ви заповнювали форму. Перевірте нову суму та підтвердіть ще раз.`, `Останній екземпляр щойно купили. Змініть кількість у кошику.`, `Не вдалося оформити замовлення. Спробуйте ще раз.`, `Замовлення`, `Очікує оплати.`, `Замовлення скасовано, бо не було оплачене вчасно.`, `Дякуємо. Ми зателефонуємо для підтвердження.`
 
-- [ ] **Step 3: Write the failing form test**
+- [x] **Step 3: Write the failing form test**
 
 `apps/web/src/features/checkout/ui/checkout-form.spec.tsx`:
 
@@ -3382,12 +3382,12 @@ describe('CheckoutForm', () => {
 });
 ```
 
-- [ ] **Step 4: Run it and watch it fail**
+- [x] **Step 4: Run it and watch it fail**
 
 Run: `pnpm --filter @art-mento/web exec vitest run src/features/checkout`
 Expected: FAIL, cannot find `./checkout-form`.
 
-- [ ] **Step 5: Write the store**
+- [x] **Step 5: Write the store**
 
 `apps/web/src/features/checkout/model/store.ts`:
 
@@ -3459,7 +3459,7 @@ export const useCheckout = create<CheckoutState>((set) => ({
 }));
 ```
 
-- [ ] **Step 6: Write the components and the pages**
+- [x] **Step 6: Write the components and the pages**
 
 `delivery-picker.tsx` is `'use client'`, takes `{ value, onChange }`, and renders one radio per key of `DELIVERY_METHODS` labelled from `checkout.delivery` plus `formatUah(priceUah, locale)`.
 
@@ -3473,12 +3473,12 @@ export const useCheckout = create<CheckoutState>((set) => ({
 
 `app/[locale]/(checkout)/order/[token]/page.tsx` is a server component. It awaits `params`, calls `readOrder(token)`, calls `notFound()` when that throws a 404, and renders `<OrderConfirmation order={order} locale={locale} />`.
 
-- [ ] **Step 7: Run every web test**
+- [x] **Step 7: Run every web test**
 
 Run: `pnpm --filter @art-mento/web test`
 Expected: PASS, including the i18n guard, which fails if either locale is missing a `checkout` key. Then `pnpm --filter @art-mento/web type-check` and `pnpm --filter @art-mento/web lint`.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add apps/web
@@ -3492,7 +3492,7 @@ git commit -m "feat: add a checkout form and a confirmation page"
 **Files:**
 - Modify: `docs/backend-architecture.md`, `docs/system-design.md`
 
-- [ ] **Step 1: Run the whole thing**
+- [x] **Step 1: Run the whole thing**
 
 ```bash
 docker compose up -d
@@ -3511,17 +3511,17 @@ Start the API on 4200 and the web app on 3200, passing `PORT` explicitly on both
 6. Edit the price in `/admin`, publish, then place an order from a cart priced before the edit. The form says the price changed, shows the new total, keeps what you typed, and succeeds when you confirm again.
 7. `UPDATE orders."order" SET reserved_until = now() - interval '1 minute'` on a pending order, wait for the sweep, and watch `reserved_count` fall back and the order read as cancelled.
 
-- [ ] **Step 2: Paste the evidence into the task notes**
+- [x] **Step 2: Paste the evidence into the task notes**
 
 A green run, not an assumption: paste the order number, the two `reserved_count` readings, the price-changed state, and the sweep's log line.
 
-- [ ] **Step 3: Update the docs**
+- [x] **Step 3: Update the docs**
 
 `docs/backend-architecture.md`: mark `POST /orders` as built in the API surface table, and add `GET /orders/by-token/:token`. Note in the context map that `orders` owns placement and the audit trail, and that payment arrives in the next slice.
 
 `docs/system-design.md`: in the checkout flow, replace the wording that assumes a payment step with what is true now — an order is placed and reserved, and it waits. Say that the reservation sweep is built and runs every minute.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs
@@ -3544,3 +3544,63 @@ Payment, the LiqPay adapter, the webhook inbox and `orders.processed_event` are 
 - Task 11's `Interfaces` block records a trap: `features/checkout` may not import `features/cart`, so the page passes the cart down as a prop. Adding `checkout` to the eslint `FEATURES` array in Step 1 is what makes that rule real.
 - `CartApiError` gains a fourth constructor parameter in Task 10. It is additive, and the three existing call sites keep working untouched.
 - Task 2's e2e asserts an exact column list. It will fail loudly the day someone adds a column without updating it, which is the point.
+
+---
+
+## Verification, 2026-08-23
+
+Run against the dev stack: Postgres 5434, Redis 6380, API on 4200 (`node dist/main`), web on 3200 (`next dev`, `API_URL=http://localhost:4200/api`).
+
+Automated:
+
+```
+api unit      Test Suites: 2 passed        Tests: 15 passed
+api e2e       Test Suites: 19 passed       Tests: 189 passed
+web           Test Files:  32 passed       Tests: 223 passed
+contracts     Test Suites: 6 passed        Tests: 64 passed
+tsc --noEmit  clean, api and web
+lint          clean, api and web
+```
+
+By hand:
+
+1. `/uk/checkout` shows the lines, `Доставка 80 ₴`, and `До сплати 106 300 ₴` — the sum of `Разом 106 220 ₴` and the delivery price.
+2. Placing it lands on `/uk/order/05378215-3258-408c-872d-8e5333570324`, headed `Замовлення AM-2026-0003`, status line `Очікує оплати.`
+3. Stock held, not spent:
+
+```
+AM-DTR-585-W16 | stock_count 6 | reserved_count 0   before
+AM-DTR-585-W16 | stock_count 6 | reserved_count 2   after a quantity of 2
+```
+
+4. The cart reads empty and the header count is gone after a page load.
+5. Same `idempotencyKey` twice: first `201`, second `200`, `SELECT count(*) FROM orders."order"` stays `1`.
+6. Price moved from 5 311 000 to 5 411 000 between filling the form and submitting:
+
+```
+POST /api/orders expectedTotalUah=5319000 -> 409
+  code=PRICE_CHANGED expected=5319000 actual=5419000
+POST /api/orders expectedTotalUah=5419000 -> 201  AM-2026-0002, total 5419000
+```
+
+7. Sweep, after `reserved_until` was pushed into the past:
+
+```
+AM-2026-0001 | pending   | reserved_count 2   before
+AM-2026-0001 | cancelled | reserved_count 0   after ~20s
+orders.order_event: pending -> cancelled, actor sweep, reason "reservation expired"
+[ReleaseExpiredReservationsJob] released 1 expired reservations
+```
+
+`stock_count` never moved in either direction: a reservation holds stock, it does not spend it. Spending waits for payment.
+
+Departures from the plan as written, all forced by the codebase:
+
+- `test/published-product.fixture.ts`, `content-api.e2e-spec.ts` and `publish-product.e2e-spec.ts` truncated `inventory.stock_item` bare. Postgres refuses to truncate a table referenced by a foreign key even when the referencing table is empty, so all three now clear `inventory.reservation` first and cascade.
+- Task 11's test used `@testing-library/jest-dom` matchers. That package is not installed and no other `.spec.tsx` uses it, so the assertions are `validity.valid`, `.value` and `hasAttribute('disabled')`. The spec also mocks `next/navigation`, without which `useRouter` throws outside an App Router context.
+- `catalog-snapshot.e2e-spec.ts` closes its `TestingModule`; without that jest never exits.
+- `orders-api.e2e-spec.ts` clears the sku's holds before the stock-shortage case, because the reservations left by earlier cases make `stock_count = 1` violate `chk_stock_reserved_within_stock`.
+- Zod 4: `z.email()` and `z.uuid()` rather than the deprecated `z.string().email()` and `z.string().uuid()`, matching `cart.ts`.
+- `DELIVERY_METHODS` needed a label per method, so both locales carry a `checkout.method.*` namespace.
+
+Known wrinkle: after `router.push` to the confirmation page the header cart count still shows the pre-order number until the next full page load, because it is client state the push does not invalidate.

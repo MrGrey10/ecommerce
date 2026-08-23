@@ -71,7 +71,7 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 
 | Context | Kind | Owns |
 |---|---|---|
-| `orders` | **core** | order aggregate, status flow, order number, guest lookup |
+| `orders` | **core** | order aggregate, status flow, order number, guest lookup. Placement, the reservation hold and the per-transition audit trail are built; payment arrives in the next slice |
 | `inventory` | **core** | stock per sku, reservations, release job |
 | `payments` | integration | Stripe, LiqPay, NOWPayments adapters, cash on delivery |
 | `shipping` | integration | Nova Poshta, Укрпошта, EasyPost adapters, quote cache |
@@ -175,11 +175,12 @@ Every route below is served under the global `api` prefix, so `GET /catalog/avai
 | `POST /cart/items` | add one `sku`, or raise the quantity of a line already there | product page |
 | `PATCH /cart/items/:sku` | set one line's quantity | cart page |
 | `DELETE /cart/items/:sku` | drop one line | cart page |
-| `DELETE /cart` | empty the cart | order placement, once it exists |
+| `DELETE /cart` | empty the cart | order placement |
 | `POST /shipping/quotes` | carrier options by country and weight | checkout |
-| `POST /orders` | checked order plus stock reservation | checkout confirm |
-| `POST /orders/one-click` | phone-only order | product page |
-| `GET /orders/track` | guest lookup by number and phone | `/order/track` |
+| `POST /orders` | repriced order plus stock reservation, one transaction. Answers `200` and the first order when an `idempotencyKey` repeats | checkout confirm |
+| `GET /orders/by-token/:token` | one order by its confirmation token, never by its number | confirmation page |
+| `POST /orders/one-click` | phone-only order. Planned, not built | product page |
+| `GET /orders/track` | guest lookup by number and phone. Planned, not built | `/order/track` |
 | `POST /quotes/custom` | custom and corporate requests | `/custom-order` |
 | `POST /webhooks/{stripe,liqpay,crypto}` | payment truth | providers |
 | `GET /content/products`, `GET /content/products/:slug` | published documents for SSG | Next.js build and ISR |

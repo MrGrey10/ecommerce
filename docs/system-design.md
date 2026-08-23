@@ -45,12 +45,16 @@ The cart holds no stock. Nothing is reserved while an item sits in a cart, so tw
 
 ```
 cart → contact (phone required, email optional) → address
-     → shipping quote (carriers by country) → payment method → confirm
-     → order created (pending) and stock reserved → provider page or widget
-     → webhook confirms → paid → email plus operator notice
+     → shipping quote (carriers by country) → confirm
+     → order created (pending) and stock reserved → it waits
+     → payment, then webhook confirms → paid → email plus operator notice
 ```
 
-Order creation is one Postgres transaction. Check prices, lock each `sku` row, check `stockCount − reservedCount`, insert reservations, insert the order with a `specSnapshot` per line, generate `orderNumber` like `AM-2026-0001`. The snapshot holds проба, weight, size, stones and certificate, because ПКМУ №460 requires them on sale documents.
+An order today reaches `pending` and stops there. Placement, the reservation and the sweep are built; the payment rail is the next slice, so nothing yet moves an order past `pending` except the sweep that cancels it.
+
+Order creation is one Postgres transaction. Check prices against the total the buyer was shown and refuse a stale one with `PRICE_CHANGED`, lock each `sku` row in sku order, check `stockCount − reservedCount`, insert reservations, insert the order with a `specSnapshot` per line, generate `orderNumber` like `AM-2026-0001`. The snapshot holds проба, weight, size, stones and certificate, because ПКМУ №460 requires them on sale documents. The cart lives in Redis and cannot join the transaction, so it is read before the transaction opens and cleared only after it commits.
+
+The buyer gets a `confirmationToken` back once and reads the order at `/order/{token}`. An order number identifies, it does not authorise.
 
 Ukraine gets Nova Poshta and Укрпошта, and can pay by LiqPay, card, crypto or cash on delivery. Other countries get EasyPost carriers and prepaid only, by Stripe or crypto. Cash on delivery skips the payment wait and goes to `in_production`.
 
@@ -58,7 +62,7 @@ Ukraine gets Nova Poshta and Укрпошта, and can pay by LiqPay, card, cryp
 
 The redirect back from a provider is a hint, not proof. Truth arrives at `/webhooks/{provider}`. We check the signature first. Then we insert the provider and event id into `orders.processed_event`, where a unique index blocks duplicates. Then the order moves from `pending` to `paid`, reservations turn into real stock decrements, a confirmation email is queued in the order locale, and the operator is notified.
 
-A repeated webhook does nothing and returns `200`. If payment never arrives, a sweep job releases the reservations and stock returns to the pool.
+A repeated webhook does nothing and returns `200`. If payment never arrives, a sweep job releases the reservations and stock returns to the pool. That sweep is built and runs every minute: it finds orders whose fifteen-minute hold has run out, gives the stock back, and cancels them with `reservation expired` against the actor `sweep`.
 
 ## Flow: one-click buy
 
