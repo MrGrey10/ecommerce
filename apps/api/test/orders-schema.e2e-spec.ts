@@ -74,7 +74,15 @@ describe('orders schema', () => {
 
   it('holds an audit row per transition', async () => {
     expect(await columns('orders', 'order_event')).toEqual(
-      ['actor', 'created_at', 'from_status', 'id', 'order_id', 'reason', 'to_status'].sort(),
+      [
+        'actor',
+        'created_at',
+        'from_status',
+        'id',
+        'order_id',
+        'reason',
+        'to_status',
+      ].sort(),
     );
   });
 
@@ -116,6 +124,8 @@ describe('orders schema', () => {
 
     expect(rows[0].next).toBe(1);
 
-    await appDataSource.query('DELETE FROM orders.order_number_seq WHERE year = 1999');
+    await appDataSource.query(
+      'DELETE FROM orders.order_number_seq WHERE year = 1999',
+    );
   });
 });
