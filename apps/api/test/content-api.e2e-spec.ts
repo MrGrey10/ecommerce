@@ -137,7 +137,8 @@ describe('content HTTP surface', () => {
   afterAll(async () => {
     await appDataSource.query('TRUNCATE content.product CASCADE');
     await appDataSource.query('TRUNCATE system.outbox');
-    await appDataSource.query('TRUNCATE inventory.stock_item');
+    await appDataSource.query('TRUNCATE inventory.reservation');
+    await appDataSource.query('TRUNCATE inventory.stock_item CASCADE');
     await appDataSource.query('DELETE FROM content.media_asset');
     await appDataSource.destroy();
     await app.close();

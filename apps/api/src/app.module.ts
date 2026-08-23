@@ -6,6 +6,7 @@ import { DatabaseModule } from './database/database.module';
 import { ContentModule } from './contexts/content/content.module';
 import { CatalogModule } from './contexts/catalog/catalog.module';
 import { CartModule } from './contexts/cart/cart.module';
+import { OrdersModule } from './contexts/orders/orders.module';
 import { OutboxModule } from './system/outbox/outbox.module';
 import { RedisModule } from './system/redis/redis.module';
 
@@ -21,6 +22,7 @@ import { RedisModule } from './system/redis/redis.module';
     ContentModule,
     CatalogModule,
     CartModule,
+    OrdersModule,
     OutboxModule,
     HealthModule,
   ],

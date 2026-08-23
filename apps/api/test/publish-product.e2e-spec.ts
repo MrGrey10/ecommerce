@@ -87,7 +87,8 @@ describe('publishing content', () => {
   afterAll(async () => {
     await query('TRUNCATE content.product CASCADE');
     await query('TRUNCATE system.outbox');
-    await query('TRUNCATE inventory.stock_item');
+    await query('TRUNCATE inventory.reservation');
+    await query('TRUNCATE inventory.stock_item CASCADE');
     await query('DELETE FROM content.media_asset');
     await appDataSource.destroy();
   });
