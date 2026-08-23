@@ -1,11 +1,10 @@
 import { removeCartLine, setCartQuantity } from '@/shared/api/cart';
 import { answer, existingSession, refreshSession } from '@/shared/api/cart-session';
 
-interface Params {
-  params: Promise<{ sku: string }>;
-}
-
-export async function PATCH(request: Request, { params }: Params): Promise<Response> {
+export async function PATCH(
+  request: Request,
+  { params }: RouteContext<'/api/cart/items/[sku]'>,
+): Promise<Response> {
   const { sku } = await params;
   const body = (await request.json().catch(() => ({}))) as { quantity?: unknown };
   const session = await existingSession();
@@ -22,7 +21,10 @@ export async function PATCH(request: Request, { params }: Params): Promise<Respo
   return answer(() => setCartQuantity(session, sku, Number(body.quantity ?? 0)));
 }
 
-export async function DELETE(_request: Request, { params }: Params): Promise<Response> {
+export async function DELETE(
+  _request: Request,
+  { params }: RouteContext<'/api/cart/items/[sku]'>,
+): Promise<Response> {
   const { sku } = await params;
   const session = await existingSession();
 
