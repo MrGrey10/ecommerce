@@ -63,3 +63,21 @@ export const answer = async (work: () => Promise<CartView>): Promise<Response> =
     );
   }
 };
+
+export const answerOrder = async <T>(work: () => Promise<T>, status: number): Promise<Response> => {
+  try {
+    return Response.json(await work(), { status, headers: NO_STORE });
+  } catch (error) {
+    if (error instanceof CartApiError) {
+      return Response.json(
+        { error: { code: error.code, message: error.message, details: error.details } },
+        { status: error.status, headers: NO_STORE },
+      );
+    }
+
+    return Response.json(
+      { error: { code: 'SERVICE_UNAVAILABLE', message: 'the shop is unavailable' } },
+      { status: 503, headers: NO_STORE },
+    );
+  }
+};
