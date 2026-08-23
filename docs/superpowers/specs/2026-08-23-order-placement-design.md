@@ -14,6 +14,8 @@ Payment truth arrives by webhook, never by redirect. A buyer returning from LiqP
 
 This is the second slice of the checkout epic. The cart slice ended where reservations begin; this one begins there and ends at a paid order.
 
+It is built as two plans, because it is long enough that one run would go unreviewed for too far. The first ends with an order that reserves stock and expires: the schema, the transaction, the sweep, the checkout form, and a confirmation page for an order nobody can pay yet. The second adds the rail: the gateway port, the LiqPay adapter, the webhook inbox, and the transition to `paid` that turns reservations into decrements. The seam is the payment boundary, so the first plan ships something green and demonstrable on its own.
+
 ```
 apps/web (Next.js 16)                        apps/api (NestJS 11)
   /checkout ───────────┐
@@ -113,6 +115,8 @@ Delivery methods and their prices are constants in `@art-mento/shared-types`, so
 ## 4. Rules
 
 - **Prices are confirmed, not quoted.** The form submits the total it displayed. Placement reprices every line from the catalog and refuses with `PRICE_CHANGED` when they differ. The cart flags a changed price and stays open; here the buyer is committing, so a stale price is a refusal.
+- **A refused price re-renders the checkout in place.** The error carries `details.lines` as `{ sku, wasUah, nowUah }`, so the page updates the affected lines and the total where the buyer is standing, keeps every field they filled in, and asks them to confirm again. Sending them back to the cart would be honest and would also throw away their address. The frontend reads the code and the details, never the message text.
+- **A refused attempt leaves no trace, so the same idempotency key stands.** The key is recorded only with an order that committed. A buyer who confirms again after a price change reuses the key from the form they are still looking at, and it will still dedupe a genuine double submit afterwards.
 - **Stock is reserved, never oversold.** Rows are locked in sorted `sku` order — two concurrent placements that share a sku take the same lock in the same order, so neither deadlocks. A line short of `stock_count − reserved_count` fails the whole order with `STOCK_INSUFFICIENT`; nothing partial is ever saved.
 - **A made-to-order line reserves nothing.** It has no stock to hold, and holding zero would make the sweep release zero.
 - **One submit, one order.** The checkout form carries an idempotency key minted when it loads. A repeat — a double click, or a retry after a dropped connection — returns the first order rather than placing a second.
@@ -191,7 +195,7 @@ Test first, per the working agreement.
 
 **E2e against real Postgres and Redis:** a placed order reserving stock, snapshotting its lines and clearing the cart; a made-to-order line reserving nothing; a short line failing the whole order with nothing saved; a moved price refused with `PRICE_CHANGED`; a repeated idempotency key returning the first order; two concurrent placements for the last unit, where exactly one wins; a valid webhook paying the order and turning the reservation into a decrement; the same webhook twice changing nothing; a forged signature rejected; an underpaying webhook refused; the sweep releasing stock and cancelling the order; a webhook arriving after that cancellation being refused.
 
-**Web:** the form refusing a missing phone, forwarding the session, and rendering `PRICE_CHANGED` as something a buyer can act on; the confirmation page showing awaiting-payment on a `pending` order and never inferring payment from the redirect.
+**Web:** the form refusing a missing phone and forwarding the session; a `PRICE_CHANGED` response re-rendering the affected lines and the new total in place, keeping the filled-in fields, and requiring a second confirm; confirming again with the same idempotency key succeeding; the confirmation page showing awaiting-payment on a `pending` order and never inferring payment from the redirect.
 
 **By hand:** a sandbox payment end to end — place an order, pay on LiqPay's page, watch the webhook land and the order turn `paid` with stock decremented. Then abandon one and watch the sweep give the stock back.
 
