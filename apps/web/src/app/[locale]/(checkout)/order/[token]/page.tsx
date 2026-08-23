@@ -1,0 +1,24 @@
+import { notFound } from 'next/navigation';
+import { readOrder } from '@/shared/api/orders';
+import { asLocale } from '@/shared/lib/locale';
+import { OrderConfirmation } from '@/features/checkout/ui/order-confirmation';
+
+export default async function OrderPage({
+  params,
+}: {
+  params: Promise<{ locale: string; token: string }>;
+}) {
+  const { locale: rawLocale, token } = await params;
+  const locale = asLocale(rawLocale);
+  const order = await readOrder(token).catch(() => null);
+
+  if (!order) {
+    notFound();
+  }
+
+  return (
+    <main className="mx-auto max-w-[720px] px-6 py-10">
+      <OrderConfirmation order={order} locale={locale} />
+    </main>
+  );
+}

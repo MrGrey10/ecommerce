@@ -77,5 +77,31 @@
     "engravable": "Engravable",
     "certificate": "Certificate",
     "sale": "−{percent}%"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email (optional)",
+    "delivery": "Delivery",
+    "address": "Branch or address",
+    "subtotal": "Subtotal",
+    "shipping": "Delivery",
+    "total": "Total",
+    "place": "Place order",
+    "placing": "Placing…",
+    "empty": "Your cart is empty.",
+    "priceChanged": "A price changed while you were filling this in. Check the new total and confirm again.",
+    "stockShort": "Someone bought the last one. Change the quantity in your cart.",
+    "failed": "The order could not be placed. Try again.",
+    "orderNumber": "Order",
+    "awaitingPayment": "Awaiting payment.",
+    "cancelled": "This order was cancelled because it was not paid in time.",
+    "thanks": "Thank you. We will call to confirm.",
+    "method": {
+      "nova-poshta-branch": "Nova Poshta branch",
+      "nova-poshta-courier": "Nova Poshta courier",
+      "ukrposhta": "Ukrposhta"
+    }
   }
 }

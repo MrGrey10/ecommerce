@@ -2,7 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-const FEATURES = ["admin", "cart", "catalog", "product"];
+const FEATURES = ["admin", "cart", "catalog", "checkout", "product"];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
