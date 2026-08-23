@@ -120,7 +120,8 @@ export const createContentFixtures = (
     async teardown() {
       await dataSource.query('TRUNCATE content.product CASCADE');
       await dataSource.query('TRUNCATE system.outbox');
-      await dataSource.query('TRUNCATE inventory.stock_item');
+      await dataSource.query('TRUNCATE inventory.reservation');
+      await dataSource.query('TRUNCATE inventory.stock_item CASCADE');
       await dataSource.query('DELETE FROM content.media_asset');
     },
   };
