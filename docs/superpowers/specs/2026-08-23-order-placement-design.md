@@ -52,7 +52,7 @@ New `orders` schema. Money is integer kopiyky throughout.
 
 `orders.order_event` — `from_status`, `to_status`, `actor`, `reason`. Every transition appends one. Operators need this when a buyer complains.
 
-`orders.processed_event` — `(provider, event_id)`, unique. The webhook inbox. `docs/backend-architecture.md` called this `processed_events` and `docs/system-design.md` called it `processed_webhook_events`; this name settles it, and both documents are corrected to match.
+`orders.processed_event` — `(provider, event_id)`, unique. The webhook inbox. `docs/backend-architecture.md` called this `processed_events` and `docs/system-design.md` called it `processed_webhook_events`; this name settles it, and both documents are corrected to match. The table arrives with the second plan, beside the rail that needs it, and holds `order_id`, `status`, `amount_uah`, `received_at` and the raw payload, because a payment dispute is argued from what the provider actually sent. Its `event_id` is `payment_id:status`, not `payment_id` alone: LiqPay reuses one payment id across a `success` and a later `reversed`, and an inbox keyed on the id alone would swallow the reversal as a duplicate.
 
 `inventory.reservation` — `order_id`, `sku`, `quantity`. The `reserved_count` column on `inventory.stock_item` has existed since the catalog slice and nothing has written it until now. It stays the fast counter the cart reads; the reservation rows are the record of who holds what, so the sweep gives back exactly what was taken rather than inferring it from orders.
 
@@ -99,14 +99,28 @@ interface OrderView {
   placedAt: string;
 }
 
+interface PaymentHandoff {
+  provider: 'liqpay';
+  url: string;
+  data: string;
+  signature: string;
+}
+
 interface PlacedOrder {
   order: OrderView;
   confirmationToken: string;
-  payment: { provider: 'liqpay'; url: string; data: string; signature: string };
+  payment: PaymentHandoff;
+}
+
+interface OrderByToken {
+  order: OrderView;
+  payment: PaymentHandoff | null;
 }
 ```
 
 `confirmationToken` is returned once, when the order is placed. Reading an order back by token does not echo it.
+
+`GET /orders/by-token/:token` answers `OrderByToken` rather than the view alone, and its `payment` is minted afresh on every read: non-null while the order is `pending` and its hold has not run out, `null` otherwise. The signature is deterministic over the order, so nothing is stored to make this work. A buyer who closed the LiqPay tab, or came back without paying, reloads the confirmation page and pays again — and once the sweep has cancelled the order the field is `null`, which is what stops them.
 
 Delivery methods and their prices are constants in `@art-mento/shared-types`, so the form offers exactly what the server will charge. The API recomputes the shipping cost from the method and ignores any figure the client sends.
 
@@ -125,6 +139,9 @@ Delivery methods and their prices are constants in `@art-mento/shared-types`, so
 - **The webhook is the truth, and it is checked twice.** The signature proves LiqPay sent it. The amount and currency are then checked against the order, because a valid signature on a smaller amount is still an underpayment.
 - **A repeated webhook does nothing.** The event id goes into the inbox first; a unique violation answers `200` and stops.
 - **Money crosses one boundary.** LiqPay wants hryvnias as a decimal; this system holds integer kopiyky. The adapter formats the string by integer division and remainder, never through a float, and nothing outside the adapter sees hryvnias.
+- **The hand-off is re-minted, never stored.** The LiqPay payload and its signature are a pure function of the order, so both placement and every read of the confirmation page compute them again. Storing them would add a second copy of the total to keep in step with the first.
+- **LiqPay is told the order's uuid, not its number.** `order_id` on the provider's side is our primary key. The order number is guessable and authorises nothing, and it is the string an operator reads aloud; neither belongs in a payment reference a stranger can try.
+- **The page polls, and still infers nothing.** After the redirect the confirmation page asks the API for the order every three seconds while it is `pending` and the hold is live, and stops on `paid`, on `cancelled`, or after two minutes. What it renders is the status the API returned. The redirect never colours it.
 - **Order numbers are guessable, so they do not authorise anything.** The confirmation page is addressed by an opaque `confirmation_token`. Guest lookup by number and phone is a later slice, and rate limited when it arrives.
 - **Personal data stops at the `orders` schema.** Phone, name and address never enter content, media metadata or analytics.
 
@@ -151,7 +168,7 @@ Delivery methods and their prices are constants in `@art-mento/shared-types`, so
 
 - `apps/api/src/contexts/inventory/public-api.ts` — `reserve`, `release`, `commit`
 - `apps/api/src/contexts/catalog/public-api.ts` — `snapshotLines`
-- `apps/api/src/migrations/` — one migration: the `orders` schema and `inventory.reservation`
+- `apps/api/src/migrations/` — two migrations: the `orders` schema with `inventory.reservation` in the first plan, then `orders.processed_event` in the second
 - `apps/api/src/system/config/api-env.schema.ts` and `.env.example` — `LIQPAY_PUBLIC_KEY`, `LIQPAY_PRIVATE_KEY`, `LIQPAY_SANDBOX`
 - `packages/shared-types/src/orders/` — the contracts above, the delivery constants, `placeOrderInputSchema`
 
@@ -160,7 +177,7 @@ Delivery methods and their prices are constants in `@art-mento/shared-types`, so
 - `app/[locale]/(checkout)/checkout/page.tsx`, `.../order/[token]/page.tsx`
 - `app/api/orders/route.ts`, `app/api/orders/[token]/route.ts` — proxy, session forwarded, API host private
 - `shared/api/orders.ts` — server-only client
-- `features/checkout/ui/` — the form, the delivery picker, the LiqPay hand-off, the confirmation panel
+- `features/checkout/ui/` — the form, the delivery picker, the auto-submitting LiqPay hand-off, the confirmation panel and the poll that watches a pending order settle
 - `messages/{uk,en}.json` — a `checkout` namespace in both
 
 The existing `DomainErrorFilter` already maps `PRICE_CHANGED` and `STOCK_INSUFFICIENT` to `409`, so error plumbing needs no change.
@@ -193,11 +210,11 @@ Test first, per the working agreement.
 
 **Pure, no infrastructure:** the transition whitelist, including every move it must refuse; order-number generation across a year boundary; totals over several lines plus shipping; the kopiyky-to-hryvnia string, including an amount whose remainder needs a leading zero; the LiqPay signature against a published fixture.
 
-**E2e against real Postgres and Redis:** a placed order reserving stock, snapshotting its lines and clearing the cart; a made-to-order line reserving nothing; a short line failing the whole order with nothing saved; a moved price refused with `PRICE_CHANGED`; a repeated idempotency key returning the first order; two concurrent placements for the last unit, where exactly one wins; a valid webhook paying the order and turning the reservation into a decrement; the same webhook twice changing nothing; a forged signature rejected; an underpaying webhook refused; the sweep releasing stock and cancelling the order; a webhook arriving after that cancellation being refused.
+**E2e against real Postgres and Redis:** a placed order reserving stock, snapshotting its lines and clearing the cart; a made-to-order line reserving nothing; a short line failing the whole order with nothing saved; a moved price refused with `PRICE_CHANGED`; a repeated idempotency key returning the first order; two concurrent placements for the last unit, where exactly one wins; a valid webhook paying the order and turning the reservation into a decrement; the same webhook twice changing nothing; a forged signature rejected; an underpaying webhook refused; the sweep releasing stock and cancelling the order; a webhook arriving after that cancellation being refused; a read by token carrying a hand-off while the order is pending and `null` once it is cancelled.
 
-**Web:** the form refusing a missing phone and forwarding the session; a `PRICE_CHANGED` response re-rendering the affected lines and the new total in place, keeping the filled-in fields, and requiring a second confirm; confirming again with the same idempotency key succeeding; the confirmation page showing awaiting-payment on a `pending` order and never inferring payment from the redirect.
+**Web:** the form refusing a missing phone and forwarding the session; a `PRICE_CHANGED` response re-rendering the affected lines and the new total in place, keeping the filled-in fields, and requiring a second confirm; confirming again with the same idempotency key succeeding; the confirmation page showing awaiting-payment on a `pending` order and never inferring payment from the redirect; its poll stopping the moment the order reads `paid`, and stopping too when the hold has run out.
 
-**By hand:** a sandbox payment end to end — place an order, pay on LiqPay's page, watch the webhook land and the order turn `paid` with stock decremented. Then abandon one and watch the sweep give the stock back.
+**By hand:** a sandbox payment end to end — place an order, pay on LiqPay's page, watch the webhook land and the order turn `paid` with stock decremented, and the confirmation page follow it without a reload. LiqPay posts to a public address, so this needs sandbox keys and a tunnel to the local API; `localhost` is not reachable from their side. Then abandon one and watch the sweep give the stock back, and the pay-again button disappear with it.
 
 ---
 
