@@ -1,36 +1,77 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { Locale, OrderView } from '@art-mento/shared-types';
+import type { Locale, OrderByToken } from '@art-mento/shared-types';
+import { LiqPayHandoff } from './liqpay-handoff';
 import { OrderSummary } from './order-summary';
 
 interface Props {
-  order: OrderView;
+  initial: OrderByToken;
+  token: string;
   locale: Locale;
+  autoPay: boolean;
 }
 
 const STATUS_KEY: Record<string, string> = {
   pending: 'checkout.awaitingPayment',
+  paid: 'checkout.paid',
   cancelled: 'checkout.cancelled',
 };
 
-export function OrderConfirmation({ order, locale }: Props) {
+const POLL_INTERVAL_MS = 3000;
+const POLL_LIMIT_MS = 120_000;
+
+export function OrderConfirmation({ initial, token, locale, autoPay }: Props) {
   const t = useTranslations();
+  const [read, setRead] = useState(initial);
+  const status = read.order.status;
+  const payable = read.payment !== null;
+
+  useEffect(() => {
+    if (status !== 'pending' || !payable) {
+      return;
+    }
+
+    const started = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - started > POLL_LIMIT_MS) {
+        clearInterval(timer);
+
+        return;
+      }
+
+      void fetch(`/api/orders/${token}`, { cache: 'no-store' })
+        .then((response) => (response.ok ? (response.json() as Promise<OrderByToken>) : null))
+        .then((next) => {
+          if (next) {
+            setRead(next);
+          }
+        })
+        .catch(() => undefined);
+    }, POLL_INTERVAL_MS);
+
+    return () => clearInterval(timer);
+  }, [status, payable, token]);
 
   return (
     <section>
       <h1 className="font-display text-3xl leading-tight">
-        {t('checkout.orderNumber')} {order.orderNumber}
+        {t('checkout.orderNumber')} {read.order.orderNumber}
       </h1>
 
-      <p className="mt-3 text-sm text-ink-600">
-        {t(STATUS_KEY[order.status] ?? 'checkout.thanks')}
-      </p>
+      <p className="mt-3 text-sm text-ink-600">{t(STATUS_KEY[status] ?? 'checkout.thanks')}</p>
+
+      {read.payment ? (
+        <LiqPayHandoff payment={read.payment} autoSubmit={autoPay} label="checkout.pay" />
+      ) : null}
 
       <div className="mt-8">
         <OrderSummary
-          lines={order.lines}
-          subtotalUah={order.subtotalUah}
-          shippingUah={order.shippingUah}
-          totalUah={order.totalUah}
+          lines={read.order.lines}
+          subtotalUah={read.order.subtotalUah}
+          shippingUah={read.order.shippingUah}
+          totalUah={read.order.totalUah}
           locale={locale}
         />
       </div>

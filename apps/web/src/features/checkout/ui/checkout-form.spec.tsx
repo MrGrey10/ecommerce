@@ -99,7 +99,7 @@ describe('CheckoutForm', () => {
     expect(JSON.parse(calls[0]) as { expectedTotalUah: number }).toMatchObject({
       expectedTotalUah: 4607000,
     });
-    expect(push).toHaveBeenCalledWith('/en/order/b1c2');
+    expect(push).toHaveBeenCalledWith('/en/order/b1c2?pay=1');
   });
 
   it('re-renders in place when the price changed, keeping what was typed', async () => {

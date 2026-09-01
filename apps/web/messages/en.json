@@ -98,6 +98,10 @@
     "awaitingPayment": "Awaiting payment.",
     "cancelled": "This order was cancelled because it was not paid in time.",
     "thanks": "Thank you. We will call to confirm.",
+    "pay": "Pay",
+    "payAgain": "Pay again",
+    "paid": "Paid. Thank you!",
+    "checking": "Checking the payment…",
     "method": {
       "nova-poshta-branch": "Nova Poshta branch",
       "nova-poshta-courier": "Nova Poshta courier",

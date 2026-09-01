@@ -58,7 +58,7 @@ export function CheckoutForm({ cart, locale }: Props) {
     });
 
     if (placed) {
-      router.push(`/${locale}/order/${placed.confirmationToken}`);
+      router.push(`/${locale}/order/${placed.confirmationToken}?pay=1`);
     }
   };
 
