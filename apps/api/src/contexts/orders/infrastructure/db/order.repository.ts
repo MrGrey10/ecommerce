@@ -37,9 +37,10 @@ class TypeOrmOrderRepository implements OrderRepository {
   }
 
   async findById(id: string): Promise<Order | null> {
-    const entity = await this.manager
-      .getRepository(OrderEntity)
-      .findOneBy({ id });
+    const entity = await this.manager.getRepository(OrderEntity).findOne({
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
 
     return entity ? await this.hydrate(entity) : null;
   }

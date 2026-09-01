@@ -253,6 +253,7 @@ describe('liqpay webhook', () => {
       `UPDATE orders."order" SET status = 'cancelled' WHERE id = $1`,
       [order.id],
     );
+    const before = await stock();
 
     const response = await http()
       .post('/api/webhooks/liqpay')
@@ -264,13 +265,60 @@ describe('liqpay webhook', () => {
       'CONFLICT',
     );
     expect(await statusOf(order.id)).toBe('cancelled');
+    expect(await inboxCount(order.id)).toBe(0);
+    expect(await stock()).toEqual(before);
   });
 
   it('answers 404 for a callback naming an order that does not exist', async () => {
+    const orderId = randomUUID();
+
     await http()
       .post('/api/webhooks/liqpay')
       .type('form')
-      .send(callback({ order_id: randomUUID(), amount: 100 }))
+      .send(callback({ order_id: orderId, amount: 100 }))
       .expect(404);
+
+    expect(await inboxCount(orderId)).toBe(0);
+  });
+
+  it('settles a payment that arrives twice with different event ids at once', async () => {
+    const order = await placeOrder();
+    const before = await stock();
+    const paymentId = Math.floor(Math.random() * 1_000_000_000);
+
+    await Promise.all([
+      http()
+        .post('/api/webhooks/liqpay')
+        .type('form')
+        .send(
+          callback({
+            order_id: order.id,
+            amount: order.totalUah / 100,
+            payment_id: paymentId,
+            status: 'wait_accept',
+          }),
+        ),
+      http()
+        .post('/api/webhooks/liqpay')
+        .type('form')
+        .send(
+          callback({
+            order_id: order.id,
+            amount: order.totalUah / 100,
+            payment_id: paymentId,
+            status: 'success',
+          }),
+        ),
+    ]);
+
+    const settled = await stock();
+    expect(settled.stock_count).toBe(before.stock_count - 1);
+    expect(settled.reserved_count).toBeGreaterThanOrEqual(0);
+
+    const paidMoves = await appDataSource.query<{ count: string }[]>(
+      `SELECT count(*) FROM orders.order_event WHERE order_id = $1 AND to_status = 'paid'`,
+      [order.id],
+    );
+    expect(Number(paidMoves[0].count)).toBe(1);
   });
 });
