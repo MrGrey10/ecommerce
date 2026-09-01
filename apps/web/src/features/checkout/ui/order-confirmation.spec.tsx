@@ -52,7 +52,7 @@ describe('OrderConfirmation', () => {
   it('offers a form that posts the hand-off to LiqPay', () => {
     renderPage(read());
 
-    const button = screen.getByRole('button', { name: messages.checkout.pay });
+    const button = screen.getByRole('button', { name: messages.checkout.payAgain });
     const form = button.closest('form') as HTMLFormElement;
 
     expect(form.getAttribute('action')).toBe('https://www.liqpay.ua/api/3/checkout');
@@ -116,6 +116,6 @@ describe('OrderConfirmation', () => {
     renderPage(read({ order: { ...read().order, status: 'cancelled' }, payment: null }));
 
     expect(screen.getByText(messages.checkout.cancelled)).toBeDefined();
-    expect(screen.queryByRole('button', { name: messages.checkout.pay })).toBeNull();
+    expect(screen.queryByRole('button', { name: messages.checkout.payAgain })).toBeNull();
   });
 });

@@ -63,7 +63,11 @@ export function OrderConfirmation({ initial, token, locale, autoPay }: Props) {
       <p className="mt-3 text-sm text-ink-600">{t(STATUS_KEY[status] ?? 'checkout.thanks')}</p>
 
       {read.payment ? (
-        <LiqPayHandoff payment={read.payment} autoSubmit={autoPay} label="checkout.pay" />
+        <LiqPayHandoff
+          payment={read.payment}
+          autoSubmit={autoPay}
+          label={autoPay ? 'checkout.pay' : 'checkout.payAgain'}
+        />
       ) : null}
 
       <div className="mt-8">
