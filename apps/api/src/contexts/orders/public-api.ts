@@ -24,7 +24,7 @@ export class OrdersPublicApi {
     const order = await this.byToken.execute(rows[0].confirmation_token);
 
     return order
-      ? { order, confirmationToken: rows[0].confirmation_token }
+      ? { order, confirmationToken: rows[0].confirmation_token, payment: null }
       : null;
   }
 }
