@@ -118,4 +118,46 @@ describe('OrderConfirmation', () => {
     expect(screen.getByText(messages.checkout.cancelled)).toBeDefined();
     expect(screen.queryByRole('button', { name: messages.checkout.payAgain })).toBeNull();
   });
+
+  it('shows the checking copy while the poll is in flight', () => {
+    renderPage(read());
+
+    expect(screen.getByText(messages.checkout.checking)).toBeDefined();
+  });
+
+  it('tells the buyer to reload once the poll ceiling is reached', async () => {
+    vi.useFakeTimers();
+
+    renderPage(read());
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(123_000);
+    });
+
+    expect(screen.getByText(messages.checkout.checkTimedOut)).toBeDefined();
+    expect(screen.queryByText(messages.checkout.checking)).toBeNull();
+  });
+
+  it('resyncs to the new order when the token changes under it', () => {
+    const first = renderPage(read());
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('AM-2026-0007');
+
+    first.rerender(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <OrderConfirmation
+          initial={read({
+            order: { ...read().order, orderNumber: 'AM-2026-0099', status: 'paid' },
+            payment: null,
+          })}
+          token="a-different-token"
+          locale="en"
+          autoPay={false}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('AM-2026-0099');
+    expect(screen.getByText(messages.checkout.paid)).toBeDefined();
+  });
 });

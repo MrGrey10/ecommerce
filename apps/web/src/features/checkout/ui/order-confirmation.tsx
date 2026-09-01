@@ -24,12 +24,23 @@ const POLL_LIMIT_MS = 120_000;
 
 export function OrderConfirmation({ initial, token, locale, autoPay }: Props) {
   const t = useTranslations();
+  const [synced, setSynced] = useState({ initial, token });
   const [read, setRead] = useState(initial);
+  const [timedOut, setTimedOut] = useState(false);
+
+  if (synced.initial !== initial || synced.token !== token) {
+    setSynced({ initial, token });
+    setRead(initial);
+    setTimedOut(false);
+  }
+
   const status = read.order.status;
   const payable = read.payment !== null;
+  const polling = status === 'pending' && payable;
+  const pollState = timedOut ? 'timedOut' : polling ? 'checking' : 'idle';
 
   useEffect(() => {
-    if (status !== 'pending' || !payable) {
+    if (!polling) {
       return;
     }
 
@@ -37,6 +48,7 @@ export function OrderConfirmation({ initial, token, locale, autoPay }: Props) {
     const timer = setInterval(() => {
       if (Date.now() - started > POLL_LIMIT_MS) {
         clearInterval(timer);
+        setTimedOut(true);
 
         return;
       }
@@ -52,7 +64,7 @@ export function OrderConfirmation({ initial, token, locale, autoPay }: Props) {
     }, POLL_INTERVAL_MS);
 
     return () => clearInterval(timer);
-  }, [status, payable, token]);
+  }, [polling, token]);
 
   return (
     <section>
@@ -61,6 +73,14 @@ export function OrderConfirmation({ initial, token, locale, autoPay }: Props) {
       </h1>
 
       <p className="mt-3 text-sm text-ink-600">{t(STATUS_KEY[status] ?? 'checkout.thanks')}</p>
+
+      {pollState === 'checking' ? (
+        <p className="mt-1 text-sm text-ink-600">{t('checkout.checking')}</p>
+      ) : null}
+
+      {pollState === 'timedOut' ? (
+        <p className="mt-1 text-sm text-ink-600">{t('checkout.checkTimedOut')}</p>
+      ) : null}
 
       {read.payment ? (
         <LiqPayHandoff

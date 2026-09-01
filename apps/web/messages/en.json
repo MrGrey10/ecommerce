@@ -102,6 +102,7 @@
     "payAgain": "Pay again",
     "paid": "Paid. Thank you!",
     "checking": "Checking the payment…",
+  "checkTimedOut": "We could not confirm the payment yet. Reload this page to check again.",
     "method": {
       "nova-poshta-branch": "Nova Poshta branch",
       "nova-poshta-courier": "Nova Poshta courier",

@@ -54,9 +54,15 @@ export class ConfirmPaymentHandler {
       }
 
       if (!payment.paid) {
-        this.logger.warn(
-          `liqpay reported ${payment.providerStatus} for ${props.orderNumber}; the order stays pending`,
-        );
+        if (props.status === 'paid') {
+          this.logger.error(
+            `liqpay reported ${payment.providerStatus} for ${props.orderNumber}, which is already paid; refunds are out of scope, an operator has to resolve it`,
+          );
+        } else {
+          this.logger.warn(
+            `liqpay reported ${payment.providerStatus} for ${props.orderNumber}, which stays ${props.status}`,
+          );
+        }
 
         return;
       }
