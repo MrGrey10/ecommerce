@@ -2349,12 +2349,14 @@ git commit -m "docs: record the payment rail"
 
 Run on 2026-09-01, branch `feat/orders`, against the Compose Postgres, Redis and MinIO. Step 1 of Task 10 is the automated sweep below; Steps 2 through 4, the by-hand sandbox payment through LiqPay's real servers, could not run here — the repo's `.env` carries only placeholder LiqPay keys and no public tunnel was started, per this session's scope ruling. That walkthrough is outstanding and handed back to the repo owner; what it needs is listed at the end of this section.
 
-**`pnpm test`** — 4/4 package tasks green.
-- `@art-mento/api`: 10 suites, 99 tests passed.
-- `@art-mento/web`: 33 files, 228 tests passed.
-- `@art-mento/shared-types`: 7 suites, 68 tests passed.
+The counts below are the final ones, re-run after the whole-branch review's fix wave. That wave stopped `wait_accept` from paying an order, whitelisted the fields kept from a LiqPay callback, corrected a misleading refusal log, gave the confirmation poll visible state, and closed four test gaps — so it moved every count upward from the sweep first recorded here.
 
-**`pnpm --filter @art-mento/api test:e2e`** — 20 suites, 203 tests passed. The run logs `Redis is unreachable` and `revalidation answered 500` lines from tests that deliberately exercise those failure paths; no test failed.
+**`pnpm test`** — 4/4 package tasks green.
+- `@art-mento/api`: 101 tests passed.
+- `@art-mento/web`: 33 files, 231 tests passed.
+- `@art-mento/shared-types`: 68 tests passed.
+
+**`pnpm --filter @art-mento/api test:e2e`** — 20 suites, 207 tests passed. The run logs `Redis is unreachable` and `revalidation answered 500` lines from tests that deliberately exercise those failure paths, and jest warns that it did not exit within a second of finishing; no test failed.
 
 **`pnpm --filter @art-mento/api exec tsc --noEmit`** — clean, no output.
 
