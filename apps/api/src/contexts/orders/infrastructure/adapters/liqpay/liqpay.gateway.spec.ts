@@ -143,6 +143,28 @@ describe('LiqPayGateway.verify', () => {
     expect(verified.providerStatus).toBe('wait_accept');
   });
 
+  it('drops sender and card fields, keeping only what an operator needs', () => {
+    const verified = new LiqPayGateway(config()).verify(
+      callback({
+        sender_card_mask2: '424242*4242',
+        sender_first_name: 'Оксана',
+        sender_last_name: 'Левченко',
+        sender_phone: '+380671234567',
+        ip: '203.0.113.7',
+        liqpay_order_id: 'PY1234567890',
+      }),
+    );
+
+    expect(verified.payload).toEqual({
+      payment_id: 2109876543,
+      status: 'sandbox',
+      amount: 10630.0,
+      currency: 'UAH',
+      order_id: order.orderId,
+      liqpay_order_id: 'PY1234567890',
+    });
+  });
+
   it('refuses a forged signature', () => {
     const forged = { ...callback(), signature: 'AAAAAAAAAAAAAAAAAAAAAAAAAAA=' };
 

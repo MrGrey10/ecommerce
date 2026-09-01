@@ -20,6 +20,15 @@ import {
 
 const PAID_STATUSES = new Set(['success', 'sandbox']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const RECORDED_FIELDS = [
+  'payment_id',
+  'status',
+  'amount',
+  'currency',
+  'order_id',
+  'liqpay_order_id',
+  'err_code',
+] as const;
 
 interface LiqPayCallback {
   payment_id?: number | string;
@@ -27,6 +36,8 @@ interface LiqPayCallback {
   order_id?: string;
   amount?: number | string;
   currency?: string;
+  liqpay_order_id?: string;
+  err_code?: string;
 }
 
 const refuse = (path: string, message: string): never => {
@@ -110,7 +121,19 @@ export class LiqPayGateway implements PaymentGateway {
       providerStatus,
       amountUah: toKopiyky(callback.amount ?? 0),
       currency: String(callback.currency ?? ''),
-      payload: callback as unknown as Record<string, unknown>,
+      payload: whitelistPayload(callback),
     };
   }
+}
+
+function whitelistPayload(callback: LiqPayCallback): Record<string, unknown> {
+  const payload: Record<string, unknown> = {};
+
+  for (const field of RECORDED_FIELDS) {
+    if (callback[field] !== undefined) {
+      payload[field] = callback[field];
+    }
+  }
+
+  return payload;
 }
