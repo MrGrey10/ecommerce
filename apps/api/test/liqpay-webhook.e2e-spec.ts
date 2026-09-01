@@ -174,6 +174,22 @@ describe('liqpay webhook', () => {
     expect(paid[0].payment_reference).not.toBeNull();
   });
 
+  it('writes order.paid to the outbox once the order is paid', async () => {
+    const order = await placeOrder();
+
+    await http()
+      .post('/api/webhooks/liqpay')
+      .type('form')
+      .send(callback({ order_id: order.id, amount: order.totalUah / 100 }))
+      .expect(200);
+
+    const rows = await appDataSource.query<{ name: string }[]>(
+      `SELECT name FROM system.outbox WHERE payload ->> 'orderId' = $1 AND name = 'order.paid'`,
+      [order.id],
+    );
+    expect(rows).toHaveLength(1);
+  });
+
   it('does nothing the second time the same callback arrives', async () => {
     const order = await placeOrder();
     const body = callback({ order_id: order.id, amount: order.totalUah / 100 });
@@ -219,6 +235,28 @@ describe('liqpay webhook', () => {
       .post('/api/webhooks/liqpay')
       .type('form')
       .send(callback({ order_id: order.id, amount: 1 }))
+      .expect(409);
+
+    expect((response.body as { error: { code: string } }).error.code).toBe(
+      'CONFLICT',
+    );
+    expect(await statusOf(order.id)).toBe('pending');
+    expect(await inboxCount(order.id)).toBe(0);
+  });
+
+  it('refuses a signed callback in a currency that is not UAH', async () => {
+    const order = await placeOrder();
+
+    const response = await http()
+      .post('/api/webhooks/liqpay')
+      .type('form')
+      .send(
+        callback({
+          order_id: order.id,
+          amount: order.totalUah / 100,
+          currency: 'USD',
+        }),
+      )
       .expect(409);
 
     expect((response.body as { error: { code: string } }).error.code).toBe(
@@ -313,12 +351,95 @@ describe('liqpay webhook', () => {
 
     const settled = await stock();
     expect(settled.stock_count).toBe(before.stock_count - 1);
-    expect(settled.reserved_count).toBeGreaterThanOrEqual(0);
+    expect(settled.reserved_count).toBe(before.reserved_count - 1);
 
     const paidMoves = await appDataSource.query<{ count: string }[]>(
       `SELECT count(*) FROM orders.order_event WHERE order_id = $1 AND to_status = 'paid'`,
       [order.id],
     );
     expect(Number(paidMoves[0].count)).toBe(1);
+  });
+
+  it('pays once from a sequential wait_accept then success for the same payment', async () => {
+    const order = await placeOrder();
+    const before = await stock();
+    const paymentId = Math.floor(Math.random() * 1_000_000_000);
+
+    await http()
+      .post('/api/webhooks/liqpay')
+      .type('form')
+      .send(
+        callback({
+          order_id: order.id,
+          amount: order.totalUah / 100,
+          payment_id: paymentId,
+          status: 'wait_accept',
+        }),
+      )
+      .expect(200);
+
+    expect(await statusOf(order.id)).toBe('pending');
+
+    await http()
+      .post('/api/webhooks/liqpay')
+      .type('form')
+      .send(
+        callback({
+          order_id: order.id,
+          amount: order.totalUah / 100,
+          payment_id: paymentId,
+          status: 'success',
+        }),
+      )
+      .expect(200);
+
+    const settled = await stock();
+    expect(await statusOf(order.id)).toBe('paid');
+    expect(settled.stock_count).toBe(before.stock_count - 1);
+    expect(settled.reserved_count).toBe(before.reserved_count - 1);
+    expect(await inboxCount(order.id)).toBe(2);
+
+    const paidMoves = await appDataSource.query<{ count: string }[]>(
+      `SELECT count(*) FROM orders.order_event WHERE order_id = $1 AND to_status = 'paid'`,
+      [order.id],
+    );
+    expect(Number(paidMoves[0].count)).toBe(1);
+  });
+
+  it('records a reversed callback on an already-paid order without touching it', async () => {
+    const order = await placeOrder();
+    const paymentId = Math.floor(Math.random() * 1_000_000_000);
+
+    await http()
+      .post('/api/webhooks/liqpay')
+      .type('form')
+      .send(
+        callback({
+          order_id: order.id,
+          amount: order.totalUah / 100,
+          payment_id: paymentId,
+          status: 'success',
+        }),
+      )
+      .expect(200);
+
+    const paidStock = await stock();
+
+    await http()
+      .post('/api/webhooks/liqpay')
+      .type('form')
+      .send(
+        callback({
+          order_id: order.id,
+          amount: order.totalUah / 100,
+          payment_id: paymentId,
+          status: 'reversed',
+        }),
+      )
+      .expect(200);
+
+    expect(await statusOf(order.id)).toBe('paid');
+    expect(await stock()).toEqual(paidStock);
+    expect(await inboxCount(order.id)).toBe(2);
   });
 });
