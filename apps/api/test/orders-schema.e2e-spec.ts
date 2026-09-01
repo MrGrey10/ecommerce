@@ -128,4 +128,46 @@ describe('orders schema', () => {
       'DELETE FROM orders.order_number_seq WHERE year = 1999',
     );
   });
+
+  it('keeps a webhook inbox a repeat cannot slip past', async () => {
+    expect(await columns('orders', 'processed_event')).toEqual(
+      [
+        'amount_uah',
+        'event_id',
+        'id',
+        'order_id',
+        'payload',
+        'provider',
+        'received_at',
+        'status',
+      ].sort(),
+    );
+
+    expect(await indexes('orders', 'processed_event')).toContain('uq_processed_event');
+  });
+
+  it('refuses the same provider event twice', async () => {
+    const order = await appDataSource.query<{ id: string }[]>(
+      `SELECT id FROM orders."order" LIMIT 1`,
+    );
+    const orderId = order[0]?.id ?? null;
+
+    await appDataSource.query(
+      `INSERT INTO orders.processed_event (provider, event_id, order_id, status, amount_uah, payload)
+       VALUES ('liqpay', 'schema-probe:success', $1, 'success', 100, '{}'::jsonb)`,
+      [orderId],
+    );
+
+    await expect(
+      appDataSource.query(
+        `INSERT INTO orders.processed_event (provider, event_id, order_id, status, amount_uah, payload)
+         VALUES ('liqpay', 'schema-probe:success', $1, 'success', 100, '{}'::jsonb)`,
+        [orderId],
+      ),
+    ).rejects.toThrow();
+
+    await appDataSource.query(
+      `DELETE FROM orders.processed_event WHERE event_id = 'schema-probe:success'`,
+    );
+  });
 });
