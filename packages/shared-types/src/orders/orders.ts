@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { skuSchema } from '../content/product';
 import type { LocalizedString } from '../index';
+import type { PaymentHandoff } from './payment';
 
 export const ORDER_RESERVATION_MINUTES = 15;
 
@@ -72,6 +73,12 @@ export interface OrderView {
 export interface PlacedOrder {
   order: OrderView;
   confirmationToken: string;
+  payment: PaymentHandoff | null;
+}
+
+export interface OrderByToken {
+  order: OrderView;
+  payment: PaymentHandoff | null;
 }
 
 export interface PriceChangedLine {

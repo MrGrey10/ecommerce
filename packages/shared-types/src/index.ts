@@ -13,3 +13,4 @@ export * from './content/product-document';
 export * from './content/media';
 export * from './cart/cart';
 export * from './orders/orders';
+export * from './orders/payment';
