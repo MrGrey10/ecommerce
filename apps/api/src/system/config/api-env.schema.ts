@@ -35,6 +35,11 @@ export const apiEnvSchema = z.object({
   R2_MEDIA_SECRET_ACCESS_KEY: z.string().min(1),
   R2_ENDPOINT: z.string().url().optional(),
   NEXT_PUBLIC_CDN_BASE_URL: z.string().url().optional(),
+
+  LIQPAY_PUBLIC_KEY: z.string().min(1),
+  LIQPAY_PRIVATE_KEY: z.string().min(1),
+  LIQPAY_SANDBOX: z.enum(['true', 'false']).default('true'),
+  API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
 });
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;

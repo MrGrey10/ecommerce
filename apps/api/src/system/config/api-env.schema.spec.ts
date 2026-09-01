@@ -12,6 +12,8 @@ const validEnv = {
   R2_ACCOUNT_ID: 'local',
   R2_MEDIA_ACCESS_KEY_ID: 'artmento',
   R2_MEDIA_SECRET_ACCESS_KEY: 'artmento-secret',
+  LIQPAY_PUBLIC_KEY: 'sandbox_i1234567890',
+  LIQPAY_PRIVATE_KEY: 'sandbox_private_key_9f1d2c3b',
 };
 
 describe('apiEnvSchema', () => {
@@ -89,5 +91,27 @@ describe('apiEnvSchema', () => {
 
   it('exposes the schema for reuse', () => {
     expect(apiEnvSchema.safeParse(validEnv).success).toBe(true);
+  });
+
+  it('requires both liqpay keys, because a rail with one of them cannot sign', () => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { LIQPAY_PRIVATE_KEY, ...withoutPrivate } = validEnv;
+
+    expect(() => parseApiEnv(withoutPrivate)).toThrow(/LIQPAY_PRIVATE_KEY/);
+  });
+
+  it('defaults to the liqpay sandbox, so a local run cannot take real money', () => {
+    expect(parseApiEnv(validEnv).LIQPAY_SANDBOX).toBe('true');
+  });
+
+  it('defaults the public api url to the local api', () => {
+    expect(parseApiEnv(validEnv).API_PUBLIC_URL).toBe('http://localhost:4000');
+  });
+
+  it('keeps a tunnel url when one is given', () => {
+    expect(
+      parseApiEnv({ ...validEnv, API_PUBLIC_URL: 'https://tunnel.test' })
+        .API_PUBLIC_URL,
+    ).toBe('https://tunnel.test');
   });
 });
