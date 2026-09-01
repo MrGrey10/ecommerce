@@ -43,10 +43,11 @@ describe('order repository', () => {
 
   it('reads back what it saved, money and lines included', async () => {
     const order = place({ orderNumber: `AM-2026-${Date.now() % 10000}` });
-    const repository = repositories.forScope(appDataSource.manager);
+    await repositories.forScope(appDataSource.manager).save(order);
 
-    await repository.save(order);
-    const found = await repository.findById(order.id);
+    const found = await appDataSource.transaction((manager) =>
+      repositories.forScope(manager).findById(order.id),
+    );
 
     expect(found).not.toBeNull();
     expect(found?.toProps().totalUah).toBe(9206000);

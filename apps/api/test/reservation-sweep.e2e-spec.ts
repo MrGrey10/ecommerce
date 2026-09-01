@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import type { Server } from 'node:http';
 import request from 'supertest';
-import type { PlacedOrder } from '@art-mento/shared-types';
+import type { OrderByToken, PlacedOrder } from '@art-mento/shared-types';
 import { AppModule } from '../src/app.module';
 import { DomainErrorFilter } from '../src/system/http/domain-error.filter';
 import { ReleaseExpiredReservationsJob } from '../src/contexts/orders/application/jobs/release-expired-reservations.job';
@@ -108,7 +108,7 @@ describe('reservation sweep', () => {
     const found = await http()
       .get(`/api/orders/by-token/${placed.confirmationToken}`)
       .expect(200);
-    expect((found.body as { status: string }).status).toBe('cancelled');
+    expect((found.body as OrderByToken).order.status).toBe('cancelled');
   });
 
   it('writes the reason an operator will need', async () => {
