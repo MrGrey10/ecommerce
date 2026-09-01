@@ -143,7 +143,9 @@ describe('orders schema', () => {
       ].sort(),
     );
 
-    expect(await indexes('orders', 'processed_event')).toContain('uq_processed_event');
+    expect(await indexes('orders', 'processed_event')).toContain(
+      'uq_processed_event',
+    );
   });
 
   it('refuses the same provider event twice', async () => {

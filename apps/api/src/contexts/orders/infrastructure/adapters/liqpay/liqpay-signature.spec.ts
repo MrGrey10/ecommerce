@@ -21,16 +21,24 @@ describe('signPayload', () => {
 
 describe('matchesSignature', () => {
   it('accepts an identical signature', () => {
-    expect(matchesSignature('+oP3tDcYk+HijfJ9h4iW1n6Qr60=', '+oP3tDcYk+HijfJ9h4iW1n6Qr60=')).toBe(
-      true,
-    );
+    expect(
+      matchesSignature(
+        '+oP3tDcYk+HijfJ9h4iW1n6Qr60=',
+        '+oP3tDcYk+HijfJ9h4iW1n6Qr60=',
+      ),
+    ).toBe(true);
   });
 
   it('refuses a different signature, and one of another length', () => {
-    expect(matchesSignature('+oP3tDcYk+HijfJ9h4iW1n6Qr60=', 'AAAAAAAAAAAAAAAAAAAAAAAAAAA=')).toBe(
+    expect(
+      matchesSignature(
+        '+oP3tDcYk+HijfJ9h4iW1n6Qr60=',
+        'AAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+      ),
+    ).toBe(false);
+    expect(matchesSignature('+oP3tDcYk+HijfJ9h4iW1n6Qr60=', 'short')).toBe(
       false,
     );
-    expect(matchesSignature('+oP3tDcYk+HijfJ9h4iW1n6Qr60=', 'short')).toBe(false);
   });
 });
 

@@ -130,7 +130,9 @@ describe('Order', () => {
     order.cancel('reservation expired', 'sweep');
     order.pullEvents();
 
-    expect(() => order.pay('2109876543', 'liqpay')).toThrow(InvalidTransitionError);
+    expect(() => order.pay('2109876543', 'liqpay')).toThrow(
+      InvalidTransitionError,
+    );
     expect(order.pullEvents()).toHaveLength(0);
   });
 });
