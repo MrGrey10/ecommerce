@@ -871,7 +871,7 @@ export class LiqPayGateway implements PaymentGateway {
 }
 ```
 
-`wait_accept` counts as paid: LiqPay has taken the money and is holding it for a shop that has not yet been verified, which is exactly the sandbox-adjacent state a new account sits in. The buyer has paid; the settlement is between us and LiqPay.
+`wait_accept` does not count as paid. It reads as tempting at first — LiqPay has taken the money and is holding it for a shop that has not yet been verified — but the settlement between us and LiqPay is exactly what has not happened, so shipping against it would decrement stock against money not yet ours to collect. The status is recorded in the inbox and answered `200`; only `success` and `sandbox` pay the order. This also fixes LiqPay's normal two-stage notification, `wait_accept` then `success` for one payment: both reach the webhook as distinct events, and only the second calls `order.pay`, rather than the second being refused as an invalid transition while LiqPay retries.
 
 - [ ] **Step 5: Run the test to verify it passes**
 
@@ -2331,7 +2331,7 @@ git commit -m "docs: record the payment rail"
 
 - `PlacedOrder.payment` is nullable where the spec wrote it non-null. A replayed idempotency key can answer an order the sweep has already cancelled. Task 10 corrects the spec.
 - `result_url` hard-codes the `uk` locale. Placement carries no locale today, and threading one through the order aggregate to build a redirect would be a wider change than this slice earns. An English buyer returns to the Ukrainian confirmation page; the status text is the same status either way.
-- `wait_accept` counts as paid alongside `success` and `sandbox`. LiqPay holds the money for an unverified shop in that state, which is where a new merchant account starts. The buyer has paid.
+- `wait_accept` does not count as paid, only `success` and `sandbox` do. LiqPay holds the money for an unverified shop in that state; recorded but unpaid is the honest reading of a settlement that has not happened yet, and it stops LiqPay's two-stage notification from reaching `order.pay` twice.
 - `API_PUBLIC_URL` is new and not in the spec's env list. The webhook has to name an address LiqPay can reach, and `WEB_URL` is the wrong host.
 - The `order.paid` outbox row has no consumer. `OutboxPublisher.drain` filters on `content.published`, and confirmation emails are out of scope. The row is written so the consumer that arrives later has a history to read.
 - A mismatch or a refused transition rolls back the inbox row along with everything else, so the provider's retry is refused again rather than silently swallowed.

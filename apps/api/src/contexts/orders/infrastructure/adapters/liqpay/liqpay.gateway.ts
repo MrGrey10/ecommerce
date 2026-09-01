@@ -18,7 +18,7 @@ import {
   signPayload,
 } from './liqpay-signature';
 
-const PAID_STATUSES = new Set(['success', 'sandbox', 'wait_accept']);
+const PAID_STATUSES = new Set(['success', 'sandbox']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface LiqPayCallback {

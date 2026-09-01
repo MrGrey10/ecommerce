@@ -151,7 +151,7 @@ Every move appends an `OrderEvent` row: actor, time, from, to, reason. Operators
 
 1. Verify the signature before parsing: LiqPay SHA1 today, Stripe `constructEvent` and NOWPayments HMAC once those rails are built.
 2. Insert the provider and event id into `orders.processed_event`, keyed `payment_id:status` rather than `payment_id` alone, so LiqPay reusing one payment id across a `success` and a later `reversed` does not swallow the reversal as a repeat. A unique index makes a genuine repeat a no-op that returns `200`.
-3. Load the order aggregate, call `order.pay(...)`, save, write outbox rows. One transaction. `OrderRepository.findById` takes a pessimistic write lock to do this, the same lock the reservation sweep takes, so a `wait_accept` and a `success` for the same payment arriving together serialize on that row instead of both decrementing stock.
+3. Load the order aggregate, call `order.pay(...)`, save, write outbox rows. One transaction. `OrderRepository.findById` takes a pessimistic write lock to do this, the same lock the reservation sweep takes. A `wait_accept` status is recorded in the inbox but does not pay the order — LiqPay is still holding funds for a shop it has not finished verifying — so LiqPay's normal two-stage notification for one payment, `wait_accept` then `success`, reaches `order.pay` only once, from the `success` callback.
 4. The outbox worker would send the email and notify the operator after commit, once that consumer exists. Today `OutboxPublisher.drain` only serves `content.published`, so an `order.paid` row is written and waits.
 
 The redirect back from a provider is only a hint. The webhook is the truth.

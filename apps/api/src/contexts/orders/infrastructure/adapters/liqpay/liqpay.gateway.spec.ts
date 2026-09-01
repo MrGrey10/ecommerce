@@ -134,6 +134,15 @@ describe('LiqPayGateway.verify', () => {
     expect(verified.providerStatus).toBe('failure');
   });
 
+  it('reads wait_accept as unpaid: liqpay is still holding the funds', () => {
+    const verified = new LiqPayGateway(config()).verify(
+      callback({ status: 'wait_accept' }),
+    );
+
+    expect(verified.paid).toBe(false);
+    expect(verified.providerStatus).toBe('wait_accept');
+  });
+
   it('refuses a forged signature', () => {
     const forged = { ...callback(), signature: 'AAAAAAAAAAAAAAAAAAAAAAAAAAA=' };
 
