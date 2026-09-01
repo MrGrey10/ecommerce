@@ -2,6 +2,7 @@ import type { DeliveryMethod, OrderStatus } from '@art-mento/shared-types';
 import { AggregateRoot } from '../../../../system/ddd/aggregate-root';
 import { newUuid } from '../../../../system/ddd/uuid';
 import { OrderPlacedEvent } from '../events/order-placed.event';
+import { OrderPaidEvent } from '../events/order-paid.event';
 import { InvalidTransitionError } from '../errors/invalid-transition.error';
 import { Money } from '../value-objects/money.vo';
 import { Phone } from '../value-objects/phone.vo';
@@ -120,6 +121,16 @@ export class Order extends AggregateRoot {
       paymentProvider: provider,
       paymentReference: reference,
     };
+
+    this.raise(
+      new OrderPaidEvent({
+        orderId: this.props.id,
+        orderNumber: this.props.orderNumber,
+        totalUah: this.props.totalUah,
+        provider,
+        reference,
+      }),
+    );
   }
 
   cancel(reason: string, actor: string): void {

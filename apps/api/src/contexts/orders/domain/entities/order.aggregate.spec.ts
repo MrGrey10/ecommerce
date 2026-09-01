@@ -107,4 +107,30 @@ describe('Order', () => {
     expect(order.toProps().paymentReference).toBe('liqpay-123');
     expect(order.toProps().paymentProvider).toBe('liqpay');
   });
+
+  it('raises order.paid with the reference an operator can look up', () => {
+    const order = place();
+    order.pullEvents();
+
+    order.pay('2109876543', 'liqpay');
+    const events = order.pullEvents();
+
+    expect(events).toHaveLength(1);
+    expect(events[0].name).toBe('order.paid');
+    expect(events[0].payload).toMatchObject({
+      orderNumber: 'AM-2026-0001',
+      provider: 'liqpay',
+      reference: '2109876543',
+      totalUah: 9206000,
+    });
+  });
+
+  it('raises nothing when a payment lands on an order the sweep already cancelled', () => {
+    const order = place();
+    order.cancel('reservation expired', 'sweep');
+    order.pullEvents();
+
+    expect(() => order.pay('2109876543', 'liqpay')).toThrow(InvalidTransitionError);
+    expect(order.pullEvents()).toHaveLength(0);
+  });
 });
