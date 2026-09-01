@@ -2344,3 +2344,27 @@ git commit -m "docs: record the payment rail"
 - The e2e suites truncate `orders."order" CASCADE`, which reaches `processed_event` through its foreign key. Nothing extra to clean up.
 - Nest parses `application/x-www-form-urlencoded` by default, which is what LiqPay posts and what supertest's `.type('form')` sends. Do not add a JSON-only pipe to the webhook route.
 - `order-confirmation.tsx` becomes a client component. The page stays a server component and passes the first read down as a prop, so the page still renders correctly with JavaScript disabled — minus the poll.
+
+## Verification
+
+Run on 2026-09-01, branch `feat/orders`, against the Compose Postgres, Redis and MinIO. Step 1 of Task 10 is the automated sweep below; Steps 2 through 4, the by-hand sandbox payment through LiqPay's real servers, could not run here — the repo's `.env` carries only placeholder LiqPay keys and no public tunnel was started, per this session's scope ruling. That walkthrough is outstanding and handed back to the repo owner; what it needs is listed at the end of this section.
+
+**`pnpm test`** — 4/4 package tasks green.
+- `@art-mento/api`: 10 suites, 99 tests passed.
+- `@art-mento/web`: 33 files, 228 tests passed.
+- `@art-mento/shared-types`: 7 suites, 68 tests passed.
+
+**`pnpm --filter @art-mento/api test:e2e`** — 20 suites, 203 tests passed. The run logs `Redis is unreachable` and `revalidation answered 500` lines from tests that deliberately exercise those failure paths; no test failed.
+
+**`pnpm --filter @art-mento/api exec tsc --noEmit`** — clean, no output.
+
+**`pnpm --filter @art-mento/web type-check`** — clean: route types generated, `tsc --noEmit` reported nothing.
+
+**`pnpm lint`** — both `@art-mento/api` and `@art-mento/web` clean, run with `turbo run lint --force` to bypass the task cache and get a fresh result rather than a replayed one.
+
+**Outstanding: the by-hand sandbox payment (brief Steps 2 to 4).** Not run. To run it, the repo owner needs:
+- A real LiqPay merchant console account with sandbox mode on, and its sandbox `LIQPAY_PUBLIC_KEY` and `LIQPAY_PRIVATE_KEY` set in `.env`, replacing the placeholders this session found there.
+- `docker compose up -d`, `pnpm --filter @art-mento/api migration:run`, `pnpm --filter @art-mento/api seed:content`, `pnpm --filter @art-mento/api build`.
+- A tunnel to the API port, e.g. `cloudflared tunnel --url http://localhost:4200`, and `API_PUBLIC_URL` in `.env` set to the address it prints — the gateway reads that variable when it mints `server_url`, so a stale value means LiqPay posts into the void.
+- Both apps started with their ports passed explicitly: the API on 4200 (`PORT=4200 node dist/main` from `apps/api`), the web app on 3200 (`PORT=3200 API_URL=http://localhost:4200/api pnpm --filter @art-mento/web dev`).
+- Then the walkthrough in brief Step 3: place an order at `/uk/checkout`, pay with a sandbox card, watch the confirmation page turn to `Оплачено. Дякуємо!` without a reload, check `orders."order"` and `inventory.stock_item` before and after, check `orders.processed_event` for the one row ending `:success`, replay the callback by hand with a freshly signed payload and confirm it answers `200` and moves nothing, then place a second order, force its `reserved_until` into the past, and watch the sweep cancel it within a minute.

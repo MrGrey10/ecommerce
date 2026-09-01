@@ -33,7 +33,7 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 | Aggregate Root | `Order`, `StockItem` | all invariants in one place: status flow, totals, reserved counts |
 | Factory | `Order.create()` / `Order.restore()` | an order can never exist in an invalid state |
 | Value Object | `Money`, `Sku`, `OrderNumber`, `Phone`, `Fineness` | money bugs and phone formats are our real bugs |
-| Domain Event | `domain/events/*.event.ts` with a Zod schema | `order.paid` drives email, admin notice, analytics |
+| Domain Event | `domain/events/*.event.ts` with a Zod schema | `order.paid` reaches the outbox on every payment. No consumer reads it yet, so it will drive email, admin notice, analytics |
 | Repository | port in `domain/repositories/`, TypeORM code in `infrastructure/db/` | domain tests need no database |
 | Data Mapper | `infrastructure/db/mappers/*.mapper.ts` | ORM entity is not the domain object |
 | Domain Service | `domain/services/` | rules that span aggregates, e.g. carrier choice by country |
@@ -71,9 +71,9 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 
 | Context | Kind | Owns |
 |---|---|---|
-| `orders` | **core** | order aggregate, status flow, order number, guest lookup. Placement, the reservation hold and the per-transition audit trail are built; payment arrives in the next slice |
+| `orders` | **core** | order aggregate, status flow, order number, guest lookup, payment confirmation. Placement, the reservation hold, the per-transition audit trail and the LiqPay webhook that pays an order are built; Stripe and NOWPayments are the next slice |
 | `inventory` | **core** | stock per sku, reservations, release job |
-| `payments` | integration | Stripe, LiqPay, NOWPayments adapters, cash on delivery |
+| `payments` | integration | Stripe, NOWPayments adapters, cash on delivery. Still unbuilt; LiqPay shipped inside `orders` instead |
 | `shipping` | integration | Nova Poshta, Укрпошта, EasyPost adapters, quote cache |
 | `content` | supporting | product documents, variants, collections, media assets, revisions, publish. Facet landings, guides and redirects are planned |
 | `catalog` | supporting | storefront read model over content plus stock: price checks, availability, filter facets |
@@ -149,10 +149,10 @@ Every move appends an `OrderEvent` row: actor, time, from, to, reason. Operators
 
 ## Webhooks: inbox first
 
-1. Verify the signature before parsing: Stripe `constructEvent`, LiqPay SHA1, NOWPayments HMAC.
-2. Insert the provider and event id into `orders.processed_event`. A unique index makes a repeat a no-op that returns `200`.
-3. Load the order aggregate, call `order.pay(...)`, save, write outbox rows. One transaction.
-4. The outbox worker sends the email and notifies the operator after commit.
+1. Verify the signature before parsing: LiqPay SHA1 today, Stripe `constructEvent` and NOWPayments HMAC once those rails are built.
+2. Insert the provider and event id into `orders.processed_event`, keyed `payment_id:status` rather than `payment_id` alone, so LiqPay reusing one payment id across a `success` and a later `reversed` does not swallow the reversal as a repeat. A unique index makes a genuine repeat a no-op that returns `200`.
+3. Load the order aggregate, call `order.pay(...)`, save, write outbox rows. One transaction. `OrderRepository.findById` takes a pessimistic write lock to do this, the same lock the reservation sweep takes, so a `wait_accept` and a `success` for the same payment arriving together serialize on that row instead of both decrementing stock.
+4. The outbox worker would send the email and notify the operator after commit, once that consumer exists. Today `OutboxPublisher.drain` only serves `content.published`, so an `order.paid` row is written and waits.
 
 The redirect back from a provider is only a hint. The webhook is the truth.
 
@@ -182,7 +182,7 @@ Every route below is served under the global `api` prefix, so `GET /catalog/avai
 | `POST /orders/one-click` | phone-only order. Planned, not built | product page |
 | `GET /orders/track` | guest lookup by number and phone. Planned, not built | `/order/track` |
 | `POST /quotes/custom` | custom and corporate requests | `/custom-order` |
-| `POST /webhooks/{stripe,liqpay,crypto}` | payment truth | providers |
+| `POST /webhooks/liqpay` | payment truth. Stripe and NOWPayments are planned | providers |
 | `GET /content/products`, `GET /content/products/:slug` | published documents for SSG | Next.js build and ISR |
 | `GET /content/facet-landings`, `GET /content/redirects` | static path and redirect lists. Planned, not built | `generateStaticParams`, `next.config.ts` |
 | `GET /content/preview/products/:id` | one draft revision, signed token | Next.js draft mode |

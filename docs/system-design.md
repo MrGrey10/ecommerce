@@ -47,10 +47,10 @@ The cart holds no stock. Nothing is reserved while an item sits in a cart, so tw
 cart → contact (phone required, email optional) → address
      → shipping quote (carriers by country) → confirm
      → order created (pending) and stock reserved → it waits
-     → payment, then webhook confirms → paid → email plus operator notice
+     → LiqPay, then a verified webhook pays it → stock decremented
 ```
 
-An order today reaches `pending` and stops there. Placement, the reservation and the sweep are built; the payment rail is the next slice, so nothing yet moves an order past `pending` except the sweep that cancels it.
+LiqPay is built. Placement reserves stock and hands the buyer off to pay; a signature-verified webhook, not the redirect that brings the buyer back, is what moves the order from `pending` to `paid` — see Flow: payment confirmation below. Stripe and NOWPayments are the next slice, so until they exist the sweep is the only other thing that moves an order out of `pending`.
 
 Order creation is one Postgres transaction. Check prices against the total the buyer was shown and refuse a stale one with `PRICE_CHANGED`, lock each `sku` row in sku order, check `stockCount − reservedCount`, insert reservations, insert the order with a `specSnapshot` per line, generate `orderNumber` like `AM-2026-0001`. The snapshot holds проба, weight, size, stones and certificate, because ПКМУ №460 requires them on sale documents. The cart lives in Redis and cannot join the transaction, so it is read before the transaction opens and cleared only after it commits.
 
@@ -60,7 +60,7 @@ Ukraine gets Nova Poshta and Укрпошта, and can pay by LiqPay, card, cryp
 
 ## Flow: payment confirmation
 
-The redirect back from a provider is a hint, not proof. Truth arrives at `/webhooks/{provider}`. We check the signature first. Then we insert the provider and event id into `orders.processed_event`, where a unique index blocks duplicates. Then the order moves from `pending` to `paid`, reservations turn into real stock decrements, a confirmation email is queued in the order locale, and the operator is notified.
+The redirect back from a provider is a hint, not proof, so the confirmation page does not trust it: it polls the API for the order every few seconds while the order is `pending` and the hold is live, and stops once it reads `paid` or `cancelled`. Truth arrives at `/webhooks/liqpay`, the only rail built so far — Stripe and NOWPayments are planned. We check the signature first. Then we insert the provider and event id into `orders.processed_event`, keyed `payment_id:status` so a later `reversed` on a payment does not get swallowed as a repeat of the `success` before it; a unique index blocks a genuine duplicate. Loading the order for this takes a pessimistic write lock — the same lock the reservation sweep takes — so a `wait_accept` and a `success` for the same payment arriving together serialize instead of both decrementing stock. Then the order moves from `pending` to `paid` and reservations turn into real stock decrements: stock leaves the pool on payment, not at placement. An `order.paid` event reaches the outbox, but nothing drains it yet — confirmation emails and the operator notice are not built, so a paid order sits silent until that consumer exists.
 
 A repeated webhook does nothing and returns `200`. If payment never arrives, a sweep job releases the reservations and stock returns to the pool. That sweep is built and runs every minute: it finds orders whose fifteen-minute hold has run out, gives the stock back, and cancels them with `reservation expired` against the actor `sweep`.
 

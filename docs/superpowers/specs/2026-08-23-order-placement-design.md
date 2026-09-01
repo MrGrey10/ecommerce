@@ -109,7 +109,7 @@ interface PaymentHandoff {
 interface PlacedOrder {
   order: OrderView;
   confirmationToken: string;
-  payment: PaymentHandoff;
+  payment: PaymentHandoff | null;
 }
 
 interface OrderByToken {
@@ -119,6 +119,8 @@ interface OrderByToken {
 ```
 
 `confirmationToken` is returned once, when the order is placed. Reading an order back by token does not echo it.
+
+`PlacedOrder.payment` is nullable for the same reason `OrderByToken.payment` is: a replayed idempotency key returns the order that key already named, and if the sweep has since cancelled it for a missed payment, there is no hand-off left to give the buyer.
 
 `GET /orders/by-token/:token` answers `OrderByToken` rather than the view alone, and its `payment` is minted afresh on every read: non-null while the order is `pending` and its hold has not run out, `null` otherwise. The signature is deterministic over the order, so nothing is stored to make this work. A buyer who closed the LiqPay tab, or came back without paying, reloads the confirmation page and pays again — and once the sweep has cancelled the order the field is `null`, which is what stops them.
 
