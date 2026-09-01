@@ -7,6 +7,7 @@ import { ConfirmPaymentHandler } from './application/commands/confirm-payment.ha
 import { PlaceOrderHandler } from './application/commands/place-order.handler';
 import { ReleaseExpiredReservationsJob } from './application/jobs/release-expired-reservations.job';
 import { GetOrderByTokenQuery } from './application/queries/get-order-by-token.query';
+import { PaymentOffer } from './application/queries/payment-offer';
 import { PAYMENT_GATEWAY } from './domain/ports/payment-gateway.port';
 import { ORDER_REPOSITORIES } from './domain/repositories/order.repository';
 import { TypeOrmOrderRepositoryFactory } from './infrastructure/db/order.repository';
@@ -20,6 +21,7 @@ import { OrdersPublicApi } from './public-api';
     PlaceOrderHandler,
     ConfirmPaymentHandler,
     GetOrderByTokenQuery,
+    PaymentOffer,
     ReleaseExpiredReservationsJob,
     OrdersPublicApi,
     { provide: ORDER_REPOSITORIES, useClass: TypeOrmOrderRepositoryFactory },

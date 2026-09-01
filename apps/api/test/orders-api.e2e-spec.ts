@@ -3,7 +3,7 @@ import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import type { OrderView, PlacedOrder } from '@art-mento/shared-types';
+import type { OrderByToken, PlacedOrder } from '@art-mento/shared-types';
 import { AppModule } from '../src/app.module';
 import { DomainErrorFilter } from '../src/system/http/domain-error.filter';
 import appDataSource from '../src/database/data-source';
@@ -220,10 +220,100 @@ describe('orders HTTP surface', () => {
     const found = await http()
       .get(`/api/orders/by-token/${placed.confirmationToken}`)
       .expect(200);
-    expect((found.body as OrderView).orderNumber).toBe(
+    expect((found.body as OrderByToken).order.orderNumber).toBe(
       placed.order.orderNumber,
     );
 
     await http().get(`/api/orders/by-token/${randomUUID()}`).expect(404);
+  });
+
+  it('answers a placed order with a hand-off for the total it charges', async () => {
+    const id = await withCart(1);
+    const response = await http()
+      .post('/api/orders')
+      .set('x-cart-session', id)
+      .send(body())
+      .expect(201);
+
+    const placed = response.body as PlacedOrder;
+    const payload = JSON.parse(
+      Buffer.from(placed.payment?.data ?? '', 'base64').toString('utf8'),
+    ) as Record<string, string>;
+
+    expect(placed.payment?.provider).toBe('liqpay');
+    expect(placed.payment?.url).toBe('https://www.liqpay.ua/api/3/checkout');
+    expect(payload.amount).toBe(
+      `${Math.trunc(placed.order.totalUah / 100)}.${String(placed.order.totalUah % 100).padStart(2, '0')}`,
+    );
+    expect(payload.currency).toBe('UAH');
+  });
+
+  it('mints the hand-off again when the confirmation page is read', async () => {
+    const id = await withCart(1);
+    const placed = (
+      await http()
+        .post('/api/orders')
+        .set('x-cart-session', id)
+        .send(body())
+        .expect(201)
+    ).body as PlacedOrder;
+
+    const read = (
+      await http()
+        .get(`/api/orders/by-token/${placed.confirmationToken}`)
+        .expect(200)
+    ).body as OrderByToken;
+
+    expect(read.order.orderNumber).toBe(placed.order.orderNumber);
+    expect(read.payment?.data).toBe(placed.payment?.data);
+  });
+
+  it('offers no hand-off once the order is cancelled', async () => {
+    const id = await withCart(1);
+    const placed = (
+      await http()
+        .post('/api/orders')
+        .set('x-cart-session', id)
+        .send(body())
+        .expect(201)
+    ).body as PlacedOrder;
+
+    await appDataSource.query(
+      `UPDATE orders."order" SET status = 'cancelled' WHERE confirmation_token = $1`,
+      [placed.confirmationToken],
+    );
+
+    const read = (
+      await http()
+        .get(`/api/orders/by-token/${placed.confirmationToken}`)
+        .expect(200)
+    ).body as OrderByToken;
+
+    expect(read.order.status).toBe('cancelled');
+    expect(read.payment).toBeNull();
+  });
+
+  it('offers no hand-off once the hold has run out', async () => {
+    const id = await withCart(1);
+    const placed = (
+      await http()
+        .post('/api/orders')
+        .set('x-cart-session', id)
+        .send(body())
+        .expect(201)
+    ).body as PlacedOrder;
+
+    await appDataSource.query(
+      `UPDATE orders."order" SET reserved_until = now() - interval '1 minute' WHERE confirmation_token = $1`,
+      [placed.confirmationToken],
+    );
+
+    const read = (
+      await http()
+        .get(`/api/orders/by-token/${placed.confirmationToken}`)
+        .expect(200)
+    ).body as OrderByToken;
+
+    expect(read.payment).toBeNull();
   });
 });

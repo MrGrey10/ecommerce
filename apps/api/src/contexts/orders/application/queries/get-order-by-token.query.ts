@@ -4,6 +4,8 @@ import { DataSource } from 'typeorm';
 import type { OrderView } from '@art-mento/shared-types';
 
 interface OrderRow {
+  id: string;
+  reserved_until: Date;
   order_number: string;
   status: OrderView['status'];
   subtotal_uah: number;
@@ -18,13 +20,20 @@ interface OrderRow {
   lines: OrderView['lines'];
 }
 
+export interface OrderReadModel {
+  id: string;
+  confirmationToken: string;
+  reservedUntil: Date;
+  view: OrderView;
+}
+
 @Injectable()
 export class GetOrderByTokenQuery {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
-  async execute(token: string): Promise<OrderView | null> {
+  async execute(token: string): Promise<OrderReadModel | null> {
     const rows = await this.dataSource.query<OrderRow[]>(
-      `SELECT o.order_number, o.status, o.subtotal_uah, o.shipping_uah, o.total_uah,
+      `SELECT o.id, o.reserved_until, o.order_number, o.status, o.subtotal_uah, o.shipping_uah, o.total_uah,
               o.delivery_method, o.delivery_address, o.customer_name, o.customer_phone,
               o.customer_email, o.placed_at,
               COALESCE((
@@ -52,20 +61,28 @@ export class GetOrderByTokenQuery {
     const row = rows[0];
 
     return {
-      orderNumber: row.order_number,
-      status: row.status,
-      lines: row.lines,
-      subtotalUah: row.subtotal_uah,
-      shippingUah: row.shipping_uah,
-      totalUah: row.total_uah,
-      currency: 'UAH',
-      delivery: { method: row.delivery_method, address: row.delivery_address },
-      customer: {
-        name: row.customer_name,
-        phone: row.customer_phone,
-        email: row.customer_email,
+      id: row.id,
+      confirmationToken: token,
+      reservedUntil: row.reserved_until,
+      view: {
+        orderNumber: row.order_number,
+        status: row.status,
+        lines: row.lines,
+        subtotalUah: row.subtotal_uah,
+        shippingUah: row.shipping_uah,
+        totalUah: row.total_uah,
+        currency: 'UAH',
+        delivery: {
+          method: row.delivery_method,
+          address: row.delivery_address,
+        },
+        customer: {
+          name: row.customer_name,
+          phone: row.customer_phone,
+          email: row.customer_email,
+        },
+        placedAt: row.placed_at.toISOString(),
       },
-      placedAt: row.placed_at.toISOString(),
     };
   }
 }

@@ -25,6 +25,7 @@ const placed = {
     placedAt: '2026-08-23T10:00:00.000Z',
   },
   confirmationToken: 'b1c2d3e4-f5a6-7890-b1c2-d3e4f5a67890',
+  payment: null,
 };
 
 const body = {

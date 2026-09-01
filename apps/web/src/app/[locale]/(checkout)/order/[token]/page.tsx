@@ -10,15 +10,15 @@ export default async function OrderPage({
 }) {
   const { locale: rawLocale, token } = await params;
   const locale = asLocale(rawLocale);
-  const order = await readOrder(token).catch(() => null);
+  const read = await readOrder(token).catch(() => null);
 
-  if (!order) {
+  if (!read) {
     notFound();
   }
 
   return (
     <main className="mx-auto max-w-[720px] px-6 py-10">
-      <OrderConfirmation order={order} locale={locale} />
+      <OrderConfirmation order={read.order} locale={locale} />
     </main>
   );
 }

@@ -3,12 +3,14 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import type { PlacedOrder } from '@art-mento/shared-types';
 import { GetOrderByTokenQuery } from './application/queries/get-order-by-token.query';
+import { PaymentOffer } from './application/queries/payment-offer';
 
 @Injectable()
 export class OrdersPublicApi {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly byToken: GetOrderByTokenQuery,
+    private readonly offer: PaymentOffer,
   ) {}
 
   async findPlaced(id: string): Promise<PlacedOrder | null> {
@@ -21,10 +23,14 @@ export class OrdersPublicApi {
       return null;
     }
 
-    const order = await this.byToken.execute(rows[0].confirmation_token);
+    const read = await this.byToken.execute(rows[0].confirmation_token);
 
-    return order
-      ? { order, confirmationToken: rows[0].confirmation_token, payment: null }
+    return read
+      ? {
+          order: read.view,
+          confirmationToken: rows[0].confirmation_token,
+          payment: this.offer.for(read),
+        }
       : null;
   }
 }

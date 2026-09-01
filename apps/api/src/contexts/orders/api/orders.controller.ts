@@ -13,7 +13,7 @@ import type { Response } from 'express';
 import {
   cartSessionIdSchema,
   placeOrderInputSchema,
-  type OrderView,
+  type OrderByToken,
   type PlaceOrderInput,
   type PlacedOrder,
 } from '@art-mento/shared-types';
@@ -21,6 +21,7 @@ import { ZodBodyPipe } from '../../../system/http/zod-body.pipe';
 import { OrderNotFoundError } from '../domain/errors/order-not-found.error';
 import { PlaceOrderHandler } from '../application/commands/place-order.handler';
 import { GetOrderByTokenQuery } from '../application/queries/get-order-by-token.query';
+import { PaymentOffer } from '../application/queries/payment-offer';
 import { OrdersPublicApi } from '../public-api';
 
 @Controller('orders')
@@ -28,6 +29,7 @@ export class OrdersController {
   constructor(
     private readonly place: PlaceOrderHandler,
     private readonly byToken: GetOrderByTokenQuery,
+    private readonly offer: PaymentOffer,
     private readonly orders: OrdersPublicApi,
   ) {}
 
@@ -63,13 +65,13 @@ export class OrdersController {
   }
 
   @Get('by-token/:token')
-  async readByToken(@Param('token') token: string): Promise<OrderView> {
-    const view = await this.byToken.execute(token);
+  async readByToken(@Param('token') token: string): Promise<OrderByToken> {
+    const read = await this.byToken.execute(token);
 
-    if (!view) {
+    if (!read) {
       throw new OrderNotFoundError(token);
     }
 
-    return view;
+    return { order: read.view, payment: this.offer.for(read) };
   }
 }

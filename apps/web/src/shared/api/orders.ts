@@ -1,4 +1,4 @@
-import type { OrderView, PlaceOrderInput, PlacedOrder } from '@art-mento/shared-types';
+import type { OrderByToken, PlaceOrderInput, PlacedOrder } from '@art-mento/shared-types';
 import { CartApiError } from './cart';
 
 const baseUrl = (): string => {
@@ -40,5 +40,5 @@ const call = async <T>(path: string, init: RequestInit, sessionId?: string): Pro
 export const placeOrder = (sessionId: string, input: PlaceOrderInput): Promise<PlacedOrder> =>
   call<PlacedOrder>('/orders', { method: 'POST', body: JSON.stringify(input) }, sessionId);
 
-export const readOrder = (token: string): Promise<OrderView> =>
-  call<OrderView>(`/orders/by-token/${encodeURIComponent(token)}`, { method: 'GET' });
+export const readOrder = (token: string): Promise<OrderByToken> =>
+  call<OrderByToken>(`/orders/by-token/${encodeURIComponent(token)}`, { method: 'GET' });
