@@ -5,6 +5,7 @@ import { PenLine, RefreshCcw, ShieldCheck, Truck } from 'lucide-react';
 import { productTypeSchema, type ProductListItem } from '@art-mento/shared-types';
 import { asLocale } from '@/shared/lib/locale';
 import { listProducts } from '@/shared/api/content';
+import { HERO_SLIDES } from '@/shared/config/hero';
 import { localeHref } from '@/shared/config/navigation';
 import { pickLocalized } from '@/shared/lib/localized';
 import { cdnUrl } from '@/shared/lib/cdn';
@@ -48,7 +49,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <main>
-      <HeroSlider slides={photographed.slice(0, 3)} locale={locale} />
+      <HeroSlider slides={HERO_SLIDES} locale={locale} />
 
       <Container className="py-16 lg:py-24">
         <h2 className="font-display text-3xl leading-tight">{t('home.categories')}</h2>

@@ -9,7 +9,8 @@
     "lint": "eslint",
     "type-check": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "media:hero": "node scripts/fetch-hero.mjs"
   },
   "dependencies": {
     "@art-mento/shared-types": "workspace:*",

@@ -16,7 +16,27 @@
     "uspAssay": "Ukrainian assay mark",
     "storyTitle": "Made in Kyiv",
     "storyText": "Every piece passes assay control and ships in our own packaging.",
-    "storyCta": "About the workshop"
+    "storyCta": "About the workshop",
+    "slides": {
+      "craft": {
+        "kicker": "Rings",
+        "headline": "Made by hand, worn for years",
+        "cta": "See the rings"
+      },
+      "stones": {
+        "kicker": "Natural stones",
+        "headline": "Opal, sapphire, diamond",
+        "cta": "See the pendants"
+      },
+      "engraving": {
+        "kicker": "Engraving",
+        "headline": "Your words, on the inside",
+        "cta": "How it works"
+      }
+    },
+    "heroPrevious": "Previous slide",
+    "heroNext": "Next slide",
+    "heroGoTo": "Slide {index}"
   },
   "nav": {
     "shop": "Shop",
