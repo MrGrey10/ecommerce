@@ -5,14 +5,14 @@ import { config as loadEnv } from 'dotenv';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const HERO_DIRECTORY = join(here, '../public/hero');
-const CREDITS_PATH = join(here, '../../../docs/media-credits.md');
+const CREDITS_PATH = join(here, '../../../docs/media-credits-hero.md');
 
 loadEnv({ path: join(here, '../../../.env'), quiet: true });
 
 const WANTED = [
   { id: 'craft', query: 'jewelry ring close up hands', kind: 'video' },
-  { id: 'stones', query: 'gemstone jewelry macro', kind: 'video' },
-  { id: 'engraving', query: 'goldsmith workshop engraving', kind: 'image' },
+  { id: 'stones', query: 'diamond ring luxury elegant', kind: 'video' },
+  { id: 'engraving', query: 'jeweler hands making ring workshop', kind: 'image' },
 ];
 
 const key = process.env.PEXELS_API_KEY;
@@ -53,7 +53,7 @@ const fetchVideo = async ({ id, query }) => {
   }
 
   const file = video.video_files
-    .filter((candidate) => candidate.width <= 1920)
+    .filter((candidate) => candidate.width <= 1280)
     .sort((left, right) => right.width - left.width)[0];
 
   await save(file.link, `${id}.mp4`);
@@ -97,14 +97,31 @@ for (const wanted of WANTED) {
 }
 
 const rows = credits
-  .map((entry) => `| \`hero/${entry.id}\` | [Pexels](${entry.page}) | ${entry.author} | Pexels License |`)
+  .map(
+    (entry) =>
+      `| \`hero/${entry.id}\` | ${entry.kind} | [Pexels](${entry.page}) | ${entry.author} | Pexels License |`,
+  )
   .join('\n');
 
-console.log(`
-${credits.length} of ${WANTED.length} hero assets ready in ${HERO_DIRECTORY}
+writeFileSync(
+  CREDITS_PATH,
+  `# Hero media credits
 
-Add these rows to ${CREDITS_PATH}:
+Placeholders for development and demo only. They are not Art Mento footage.
+Replace them with our own before launch.
 
+Fetched by \`pnpm --filter @art-mento/web media:hero\`, which regenerates this page.
+Catalogue photography is credited in media-credits.md.
+
+| Key | Kind | Source | Author | Licence |
+|---|---|---|---|---|
 ${rows}
 
-Then switch the matching slides in src/shared/config/hero.ts to kind 'video'.`);
+The Pexels License allows commercial use without attribution; the credits stay so the
+placeholders remain easy to find and replace.
+`,
+);
+
+console.log(`\n${credits.length} of ${WANTED.length} hero assets ready in ${HERO_DIRECTORY}`);
+console.log(`credits written to ${CREDITS_PATH}`);
+console.log("set the matching slides to kind 'video' in src/shared/config/hero.ts");

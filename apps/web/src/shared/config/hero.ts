@@ -15,13 +15,13 @@ export const HERO_HOLD_MS = 7000;
 export const HERO_SLIDES: HeroSlide[] = [
   {
     id: 'craft',
-    media: { kind: 'image', src: '/hero/craft.jpg' },
+    media: { kind: 'video', src: '/hero/craft.mp4', poster: '/hero/craft.jpg' },
     ctaHref: '/shop?type=ring',
   },
   {
     id: 'stones',
-    media: { kind: 'image', src: '/hero/stones.jpg' },
-    ctaHref: '/shop?type=pendant',
+    media: { kind: 'video', src: '/hero/stones.mp4', poster: '/hero/stones.jpg' },
+    ctaHref: '/shop?type=ring',
   },
   {
     id: 'engraving',
