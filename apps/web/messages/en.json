@@ -1,7 +1,22 @@
 {
   "home": {
     "title": "Art Mento — fine jewelry",
-    "description": "Gold 585 and 750, sterling silver 925, natural stones. Made in Kyiv."
+    "description": "Gold 585 and 750, sterling silver 925, natural stones. Made in Kyiv.",
+    "heroKicker": "A jewelry workshop in Kyiv",
+    "heroTitle": "Jewelry made to be worn daily",
+    "heroText": "585 and 750 gold, 925 silver, natural stones. Engraving in a day.",
+    "heroCta": "See the catalogue",
+    "categories": "Categories",
+    "bestsellers": "Most often chosen",
+    "bestsellersText": "The pieces ordered most this month.",
+    "seeAll": "See everything",
+    "uspEngraving": "Engraving in one day",
+    "uspDelivery": "Free delivery over ₴2,000",
+    "uspExchange": "14-day exchange",
+    "uspAssay": "Ukrainian assay mark",
+    "storyTitle": "Made in Kyiv",
+    "storyText": "Every piece passes assay control and ships in our own packaging.",
+    "storyCta": "About the workshop"
   },
   "nav": {
     "shop": "Shop",
@@ -252,5 +267,14 @@
         "intro": "Which cookies we set and how to control them. The text is on the way."
       }
     }
+  },
+  "gallery": {
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "slide": "Photo {index}"
+  },
+  "rail": {
+    "previous": "Previous",
+    "next": "Next"
   }
 }

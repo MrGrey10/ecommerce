@@ -54,7 +54,12 @@ export const variantGrid = ({
 
 export interface SeedProduct {
   product: Omit<ProductDraftInput, 'images'>;
-  image: { palette: [Rgb, Rgb]; alt: { uk: string; en: string } };
+  image: {
+    photoKey: string;
+    alsoPhotoKeys?: string[];
+    palette: [Rgb, Rgb];
+    alt: { uk: string; en: string };
+  };
 }
 
 const GOLD: Rgb = { r: 212, g: 175, b: 55 };
@@ -113,7 +118,12 @@ export const seedProducts: SeedProduct[] = [
       },
       relatedProductIds: [],
     },
-    image: { palette: [WHITE_GOLD, SLATE], alt: { uk: 'Каблучка з діамантами', en: 'Diamond ring' } },
+    image: {
+      photoKey: 'ring-solitaire',
+      alsoPhotoKeys: ['ring-sapphire', 'ring-band'],
+      palette: [WHITE_GOLD, SLATE],
+      alt: { uk: 'Каблучка з діамантами', en: 'Diamond ring' },
+    },
   },
   {
     product: {
@@ -148,7 +158,12 @@ export const seedProducts: SeedProduct[] = [
       madeToOrderDays: 14,
       relatedProductIds: [],
     },
-    image: { palette: [GOLD, DEEP_GOLD], alt: { uk: 'Обручка Eternity', en: 'Eternity band' } },
+    image: {
+      photoKey: 'ring-band',
+      alsoPhotoKeys: ['ring-signet'],
+      palette: [GOLD, DEEP_GOLD],
+      alt: { uk: 'Обручка Eternity', en: 'Eternity band' },
+    },
   },
   {
     product: {
@@ -179,7 +194,12 @@ export const seedProducts: SeedProduct[] = [
       tags: ['new'],
       relatedProductIds: [],
     },
-    image: { palette: [GOLD, SLATE], alt: { uk: 'Сережки з сапфірами', en: 'Sapphire earrings' } },
+    image: {
+      photoKey: 'earrings-sapphire',
+      alsoPhotoKeys: ['necklace-gold'],
+      palette: [GOLD, SLATE],
+      alt: { uk: 'Сережки з сапфірами', en: 'Sapphire earrings' },
+    },
   },
   {
     product: {
@@ -218,7 +238,12 @@ export const seedProducts: SeedProduct[] = [
       madeToOrderDays: 21,
       relatedProductIds: [],
     },
-    image: { palette: [{ r: 196, g: 128, b: 96 }, DEEP_GOLD], alt: { uk: 'Каблучка-печатка', en: 'Signet ring' } },
+    image: {
+      photoKey: 'ring-signet',
+      alsoPhotoKeys: ['ring-solitaire'],
+      palette: [{ r: 196, g: 128, b: 96 }, DEEP_GOLD],
+      alt: { uk: 'Каблучка-печатка', en: 'Signet ring' },
+    },
   },
   {
     product: {
@@ -248,7 +273,12 @@ export const seedProducts: SeedProduct[] = [
       tags: ['bestseller'],
       relatedProductIds: [],
     },
-    image: { palette: [SILVER, GRAPHITE], alt: { uk: 'Срібний ланцюжок', en: 'Silver chain' } },
+    image: {
+      photoKey: 'chain-silver',
+      alsoPhotoKeys: ['necklace-gold', 'bracelet-gold'],
+      palette: [SILVER, GRAPHITE],
+      alt: { uk: 'Срібний ланцюжок', en: 'Silver chain' },
+    },
   },
   {
     product: {
@@ -281,7 +311,12 @@ export const seedProducts: SeedProduct[] = [
       tags: ['outlet', 'price-of-week'],
       relatedProductIds: [],
     },
-    image: { palette: [{ r: 230, g: 228, b: 240 }, SLATE], alt: { uk: 'Підвіска з опалом', en: 'Opal pendant' } },
+    image: {
+      photoKey: 'pendant-opal',
+      alsoPhotoKeys: ['chain-silver'],
+      palette: [{ r: 230, g: 228, b: 240 }, SLATE],
+      alt: { uk: 'Підвіска з опалом', en: 'Opal pendant' },
+    },
   },
 ];
 

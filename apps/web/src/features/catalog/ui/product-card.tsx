@@ -16,11 +16,20 @@ const BADGE_LABEL: Record<string, string> = {
   certificate: 'certificate',
 };
 
-export function ProductCard({ product, locale }: { product: ProductListItem; locale: Locale }) {
+export function ProductCard({
+  product,
+  locale,
+  headingLevel = 2,
+}: {
+  product: ProductListItem;
+  locale: Locale;
+  headingLevel?: 2 | 3;
+}) {
   const t = useTranslations();
   const name = pickLocalized(product.name, locale);
   const discount = discountPercent(product.fromPriceUah, product.compareAtFromPriceUah);
   const badges = product.tags.map((tag) => BADGE_LABEL[tag]).filter(Boolean).slice(0, 2);
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
 
   return (
     <Link
@@ -46,7 +55,7 @@ export function ProductCard({ product, locale }: { product: ProductListItem; loc
       </div>
 
       <div className="mt-4 flex items-baseline justify-between gap-4">
-        <h2 className="font-display text-xl leading-tight group-hover:text-gold-500">{name}</h2>
+        <Heading className="font-display text-xl leading-tight group-hover:text-gold-500">{name}</Heading>
         <p className="type-price shrink-0 text-lg">
           <span className="type-micro mr-1 align-middle text-ink-600">{`${t('shop.from')}\u00a0`}</span>
           {formatUah(product.fromPriceUah, locale)}

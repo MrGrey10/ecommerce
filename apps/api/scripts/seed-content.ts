@@ -6,11 +6,11 @@ import { S3MediaStorage } from '../src/contexts/content/infrastructure/adapters/
 import { MediaAssetEntity } from '../src/contexts/content/infrastructure/db/media-asset.entity';
 import { CollectionEntity } from '../src/contexts/content/infrastructure/db/collection.entity';
 import { ProductEntity } from '../src/contexts/content/infrastructure/db/product.entity';
-import { ProductImageEntity } from '../src/contexts/content/infrastructure/db/product-image.entity';
 import { TypeOrmProductRepository } from '../src/contexts/content/infrastructure/db/product.repository';
 import { Product } from '../src/contexts/content/domain/entities/product.aggregate';
 import { InventoryPublicApi } from '../src/contexts/inventory/public-api';
 import { encodePng, gradient } from './lib/png';
+import { lookupPhoto, readPhoto } from './lib/photos';
 import { seedCollection, seedProducts, type SeedProduct } from './lib/fixtures';
 
 const env = parseApiEnv(process.env);
@@ -23,44 +23,83 @@ const storage = new S3MediaStorage({
   endpoint: env.R2_ENDPOINT,
 });
 
-const uploadImage = async (seed: SeedProduct): Promise<string> => {
+interface SeedImage {
+  bytes: Buffer;
+  mime: string;
+  width: number;
+  height: number;
+  lqip: string;
+}
+
+const gradientImage = (seed: SeedProduct): SeedImage => {
   const [from, to] = seed.image.palette;
-  const png = encodePng(1200, 1200, gradient(from, to, 1200, 1200));
   const thumb = encodePng(12, 12, gradient(from, to, 12, 12));
 
-  const presigned = await storage.presignUpload({ mime: 'image/png', bytes: png.byteLength });
+  return {
+    bytes: encodePng(1200, 1200, gradient(from, to, 1200, 1200)),
+    mime: 'image/png',
+    width: 1200,
+    height: 1200,
+    lqip: `data:image/png;base64,${thumb.toString('base64')}`,
+  };
+};
+
+const imageFor = (seed: SeedProduct, photoKey: string): SeedImage => {
+  const photo = lookupPhoto(photoKey);
+
+  if (!photo) {
+    return gradientImage(seed);
+  }
+
+  try {
+    return {
+      bytes: readPhoto(photo.file),
+      mime: photo.file.endsWith('.png') ? 'image/png' : 'image/jpeg',
+      width: photo.width,
+      height: photo.height,
+      lqip: photo.lqip,
+    };
+  } catch {
+    console.warn(`photo ${photo.file} is missing, run media:fetch. Falling back to a gradient.`);
+
+    return gradientImage(seed);
+  }
+};
+
+const ensureAsset = async (seed: SeedProduct, photoKey: string): Promise<string> => {
+  const image = imageFor(seed, photoKey);
+  const checksum = createHash('sha256').update(image.bytes).digest('hex');
+  const assets = appDataSource.getRepository(MediaAssetEntity);
+  const existing = await assets.findOneBy({ checksum });
+
+  if (existing) {
+    return existing.id;
+  }
+
+  const presigned = await storage.presignUpload({ mime: image.mime, bytes: image.bytes.byteLength });
   const response = await fetch(presigned.url, {
     method: 'PUT',
-    body: new Uint8Array(png),
-    headers: { 'content-type': 'image/png', 'content-length': String(png.byteLength) },
+    body: new Uint8Array(image.bytes),
+    headers: { 'content-type': image.mime, 'content-length': String(image.bytes.byteLength) },
   });
 
   if (!response.ok) {
     throw new Error(`upload of ${presigned.key} failed with ${response.status}`);
   }
 
-  const asset = await appDataSource.getRepository(MediaAssetEntity).save({
+  const asset = await assets.save({
     key: presigned.key,
-    mime: 'image/png',
-    bytes: png.byteLength,
-    width: 1200,
-    height: 1200,
-    lqip: `data:image/png;base64,${thumb.toString('base64')}`,
+    mime: image.mime,
+    bytes: image.bytes.byteLength,
+    width: image.width,
+    height: image.height,
+    lqip: image.lqip,
     alt: seed.image.alt,
-    checksum: createHash('sha256').update(png).digest('hex'),
+    checksum,
     ready: true,
   });
 
   return asset.id;
-};
-
-const existingImageAssetId = async (productId: string): Promise<string | null> => {
-  const image = await appDataSource.getRepository(ProductImageEntity).findOne({
-    where: { productId },
-    order: { order: 'ASC' },
-  });
-
-  return image?.assetId ?? null;
 };
 
 const upsertCollection = async (): Promise<string> => {
@@ -82,12 +121,22 @@ const upsertCollection = async (): Promise<string> => {
 const seedOne = async (seed: SeedProduct, collectionId: string): Promise<string> => {
   const products = appDataSource.getRepository(ProductEntity);
   const existing = await products.findOneBy({ slug: seed.product.slug });
-  const assetId = (existing && (await existingImageAssetId(existing.id))) ?? (await uploadImage(seed));
+  const photoKeys = [seed.image.photoKey, ...(seed.image.alsoPhotoKeys ?? [])];
+  const assetIds = [];
+
+  for (const photoKey of photoKeys) {
+    assetIds.push(await ensureAsset(seed, photoKey));
+  }
 
   const input: ProductDraftInput = {
     ...seed.product,
     collectionId: seed.product.slug.startsWith('silver') ? collectionId : undefined,
-    images: [{ assetId, alt: seed.image.alt, focal: { x: 0.5, y: 0.5 }, order: 0 }],
+    images: assetIds.map((assetId, order) => ({
+      assetId,
+      alt: seed.image.alt,
+      focal: { x: 0.5, y: 0.5 },
+      order,
+    })),
   } as ProductDraftInput;
 
   return appDataSource.transaction(async (manager) => {
