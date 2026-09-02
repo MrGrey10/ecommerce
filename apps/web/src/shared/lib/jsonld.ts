@@ -60,22 +60,18 @@ export const productJsonLd = ({
 
 export const breadcrumbJsonLd = ({
   locale,
-  shopUrl,
-  productUrl,
-  shopLabel,
-  name,
+  trail,
 }: {
   locale: Locale;
-  shopUrl: string;
-  productUrl: string;
-  shopLabel: string;
-  name: string;
+  trail: { name: string; url: string }[];
 }): Record<string, unknown> => ({
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   inLanguage: locale,
-  itemListElement: [
-    { '@type': 'ListItem', position: 1, name: shopLabel, item: shopUrl },
-    { '@type': 'ListItem', position: 2, name, item: productUrl },
-  ],
+  itemListElement: trail.map((crumb, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: crumb.name,
+    item: crumb.url,
+  })),
 });

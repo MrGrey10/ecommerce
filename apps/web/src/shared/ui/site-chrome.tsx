@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { useTranslations } from 'next-intl';
 import type { Locale } from '@art-mento/shared-types';
+import { SiteFooter } from './site-footer';
+import { SiteHeader } from './site-header';
+import { TrustRow } from './trust-row';
 
 interface Props {
   locale: Locale;
@@ -9,34 +11,26 @@ interface Props {
   children: ReactNode;
 }
 
-export async function SiteChrome({ locale, cart, children }: Props) {
-  const t = await getTranslations('nav');
-  const other: Locale = locale === 'uk' ? 'en' : 'uk';
+export function SiteChrome({ locale, cart, children }: Props) {
+  const t = useTranslations();
 
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-ink-300/40 bg-paper">
-        <div className="mx-auto flex max-w-[1280px] items-baseline justify-between px-6 py-5">
-          <Link href={`/${locale}`} className="font-display text-2xl tracking-tight">
-            {t('brand')}
-          </Link>
-          <nav className="flex items-baseline gap-8">
-            <Link href={`/${locale}/shop`} className="type-micro hover:text-gold-500">
-              {t('shop')}
-            </Link>
-            {cart}
-            <Link href={`/${other}/shop`} className="type-micro text-ink-600 hover:text-gold-500">
-              {other}
-            </Link>
-          </nav>
-        </div>
-      </header>
-      {children}
-      <footer className="mt-24 border-t border-ink-300/40 bg-paper">
-        <div className="mx-auto max-w-[1280px] px-6 py-10">
-          <p className="type-micro text-ink-600">{t('brand')} · Київ</p>
-        </div>
-      </footer>
+    <div className="flex min-h-screen flex-col">
+      <a
+        href="#content"
+        className="type-micro sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-sm focus:bg-ink-900 focus:px-4 focus:py-2 focus:text-paper"
+      >
+        {t('nav.skipToContent')}
+      </a>
+
+      <SiteHeader locale={locale} cart={cart} />
+
+      <div id="content" className="flex-1">
+        {children}
+      </div>
+
+      <TrustRow />
+      <SiteFooter locale={locale} />
     </div>
   );
 }

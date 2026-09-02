@@ -42,10 +42,10 @@ describe('jsonLdScript', () => {
     const payload = jsonLdScript(
       breadcrumbJsonLd({
         locale: 'uk',
-        shopUrl: '/uk/shop',
-        productUrl: '/uk/product/diamond-times-ring/AM-RING-W-16',
-        shopLabel: '</script>',
-        name: '</script>',
+        trail: [
+          { name: '</script>', url: '/uk' },
+          { name: '</script>', url: '/uk/shop' },
+        ],
       }),
     );
 
@@ -65,5 +65,35 @@ describe('jsonLdScript', () => {
     const payload = jsonLdScript({ name: '</script> & <b>' });
 
     expect(JSON.parse(payload)).toEqual({ name: '</script> & <b>' });
+  });
+});
+
+describe('breadcrumbJsonLd', () => {
+  const trail = [
+    { name: 'Головна', url: '/uk' },
+    { name: 'Каталог', url: '/uk/shop' },
+    { name: 'Каблучка', url: '/uk/product/diamond-times-ring/AM-RING-W-16' },
+  ];
+
+  it('numbers the trail from one, in order', () => {
+    const crumbs = breadcrumbJsonLd({ locale: 'uk', trail });
+
+    expect(crumbs.itemListElement).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Головна', item: '/uk' },
+      { '@type': 'ListItem', position: 2, name: 'Каталог', item: '/uk/shop' },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: 'Каблучка',
+        item: '/uk/product/diamond-times-ring/AM-RING-W-16',
+      },
+    ]);
+  });
+
+  it('carries the locale and the schema type', () => {
+    const crumbs = breadcrumbJsonLd({ locale: 'en', trail });
+
+    expect(crumbs['@type']).toBe('BreadcrumbList');
+    expect(crumbs.inLanguage).toBe('en');
   });
 });

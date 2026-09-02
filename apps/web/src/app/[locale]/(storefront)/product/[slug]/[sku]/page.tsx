@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
@@ -7,9 +6,10 @@ import { asLocale } from '@/shared/lib/locale';
 import { getPreviewProduct, getProduct, listProducts } from '@/shared/api/content';
 import { pickLocalized } from '@/shared/lib/localized';
 import { discountPercent, formatUah } from '@/shared/lib/money';
-import { breadcrumbJsonLd, jsonLdScript, productJsonLd } from '@/shared/lib/jsonld';
+import { jsonLdScript, productJsonLd } from '@/shared/lib/jsonld';
 import { RichText } from '@/shared/richtext/serializer';
 import { Badge } from '@/shared/ui/badge';
+import { Breadcrumbs } from '@/shared/ui/breadcrumbs';
 import { Gallery } from '@/features/product/ui/gallery';
 import { SpecTable } from '@/features/product/ui/spec-table';
 import { VariantPicker } from '@/features/product/ui/variant-picker';
@@ -96,15 +96,13 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
         <PreviewBar returnTo={`/${locale}/product/${slug}/${sku}`} status={draft.status} />
       ) : null}
       <main className="mx-auto max-w-[1280px] px-6 py-10">
-      <nav className="type-micro text-ink-600">
-        <Link href={`/${locale}/shop`} className="hover:text-gold-500">
-          {t('product.backToShop')}
-        </Link>
-        <span className="mx-2 text-ink-300" aria-hidden="true">
-          /
-        </span>
-        <span>{name}</span>
-      </nav>
+      <Breadcrumbs
+        locale={locale}
+        items={[
+          { label: t('nav.catalog'), href: '/shop' },
+          { label: name, href: `/product/${slug}/${sku}` },
+        ]}
+      />
 
       <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-16">
         <Gallery images={product.images} locale={locale} name={name} />
@@ -168,20 +166,6 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
         dangerouslySetInnerHTML={{
           __html: jsonLdScript(
             productJsonLd({ product, variant, locale, name, url: productUrl }),
-          ),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: jsonLdScript(
-            breadcrumbJsonLd({
-              locale,
-              shopUrl: `/${locale}/shop`,
-              productUrl,
-              shopLabel: t('nav.shop'),
-              name,
-            }),
           ),
         }}
       />

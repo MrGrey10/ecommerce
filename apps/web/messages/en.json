@@ -6,7 +6,16 @@
   "nav": {
     "shop": "Shop",
     "cart": "Cart",
-    "brand": "Art Mento"
+    "brand": "Art Mento",
+    "catalog": "Shop",
+    "outlet": "Outlet",
+    "menu": "Menu",
+    "close": "Close",
+    "skipToContent": "Skip to content",
+    "home": "Home",
+    "openCatalog": "Open the catalogue",
+    "language": "Language",
+    "breadcrumbs": "Breadcrumb"
   },
   "shop": {
     "title": "Shop",
@@ -107,6 +116,141 @@
       "nova-poshta-branch": "Nova Poshta branch",
       "nova-poshta-courier": "Nova Poshta courier",
       "ukrposhta": "Ukrposhta"
+    }
+  },
+  "menu": {
+    "all": "All jewelry",
+    "type": {
+      "ring": "Rings",
+      "earrings": "Earrings",
+      "necklace": "Necklaces",
+      "pendant": "Pendants",
+      "bracelet": "Bracelets",
+      "chain": "Chains",
+      "other": "Other"
+    }
+  },
+  "footer": {
+    "group": {
+      "catalog": "Shop",
+      "help": "Help",
+      "guides": "Guides",
+      "about": "About",
+      "legal": "Legal"
+    },
+    "city": "Kyiv",
+    "rights": "{year} Art Mento. All rights reserved."
+  },
+  "trust": {
+    "assayMark": "Ukrainian assay mark",
+    "warranty": "Quality warranty",
+    "exchange": "14-day exchange",
+    "payment": "Secure payment"
+  },
+  "page": {
+    "collections": {
+      "label": "Collections",
+      "title": "Collections",
+      "intro": "Curated sets of pieces. The first collections are on the way."
+    },
+    "about": {
+      "label": "About",
+      "title": "About Art Mento",
+      "intro": "A jewelry workshop in Kyiv. We work in 585 and 750 gold and 925 silver."
+    },
+    "contact": {
+      "label": "Contact",
+      "title": "Contact",
+      "intro": "Write or call us — we answer on working days."
+    },
+    "corporateOrders": {
+      "label": "Corporate orders",
+      "title": "Corporate orders",
+      "intro": "Engraved pieces in volume for companies. Quoted on request."
+    },
+    "guides": {
+      "label": "Guides",
+      "title": "Buyer guides",
+      "intro": "Size, chain length, carat, materials and care, all in one place.",
+      "ringSize": {
+        "label": "Ring size",
+        "title": "How to find your ring size",
+        "intro": "Measure in the evening, when your hand is warm. The full guide with a size table is on the way."
+      },
+      "chainLength": {
+        "label": "Chain length",
+        "title": "How to choose a chain length",
+        "intro": "40, 45 and 50 cm sit very differently. A guide with measurements is on the way."
+      },
+      "carat": {
+        "label": "Carat",
+        "title": "What a carat means",
+        "intro": "A carat is the weight of a stone, not its size. An explanation with examples is on the way."
+      },
+      "materials": {
+        "label": "Materials",
+        "title": "Gold, silver and stones",
+        "intro": "585 and 750 gold, 925 silver, natural stones. A description of alloys and coatings is on the way."
+      },
+      "jewelryCare": {
+        "label": "Care",
+        "title": "Caring for your jewelry",
+        "intro": "How to store it, what to clean it with, and when to take it off. Instructions are on the way."
+      },
+      "engraving": {
+        "label": "Engraving",
+        "title": "Engraving on jewelry",
+        "intro": "Fonts, character limits and turnaround times. A description is on the way."
+      }
+    },
+    "help": {
+      "deliveryPayment": {
+        "label": "Delivery and payment",
+        "title": "Delivery and payment",
+        "intro": "Nova Poshta, Ukrposhta and international delivery. Pay by card, LiqPay or cash on delivery."
+      },
+      "exchangeReturns": {
+        "label": "Exchange and returns",
+        "title": "Exchange and returns",
+        "intro": "Exchange within 14 days for an unworn piece with its tag, receipt and packaging."
+      },
+      "warranty": {
+        "label": "Warranty",
+        "title": "Warranty",
+        "intro": "Every piece carries the Ukrainian state assay mark. Full warranty terms are on the way."
+      },
+      "packaging": {
+        "label": "Packaging",
+        "title": "Packaging",
+        "intro": "Each piece ships in our box with a pouch. Gift wrapping on request."
+      },
+      "faq": {
+        "label": "FAQ",
+        "title": "Frequently asked questions",
+        "intro": "Answers about sizing, delivery, payment and care."
+      }
+    },
+    "legal": {
+      "publicOffer": {
+        "label": "Public offer",
+        "title": "Public offer",
+        "intro": "The terms of the sales contract. The text is on the way."
+      },
+      "terms": {
+        "label": "Terms of use",
+        "title": "Terms of use",
+        "intro": "How the site and orders work. The text is on the way."
+      },
+      "privacy": {
+        "label": "Privacy policy",
+        "title": "Privacy policy",
+        "intro": "What data we collect and why. The text is on the way."
+      },
+      "cookies": {
+        "label": "Cookies",
+        "title": "Cookies",
+        "intro": "Which cookies we set and how to control them. The text is on the way."
+      }
     }
   }
 }

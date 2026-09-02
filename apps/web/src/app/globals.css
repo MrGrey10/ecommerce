@@ -21,6 +21,60 @@
   --radius-lg: 8px;
 
   --shadow-card: 0 1px 2px rgb(20 17 15 / 0.06);
+
+  --color-background: var(--color-sand-50);
+  --color-foreground: var(--color-ink-900);
+  --color-muted: var(--color-sand-100);
+  --color-muted-foreground: var(--color-ink-600);
+  --color-border: var(--color-ink-300);
+  --color-input: var(--color-ink-300);
+  --color-ring: var(--color-gold-500);
+  --color-primary: var(--color-ink-900);
+  --color-primary-foreground: var(--color-paper);
+  --color-secondary: var(--color-sand-100);
+  --color-secondary-foreground: var(--color-ink-900);
+  --color-accent: var(--color-gold-500);
+  --color-accent-foreground: var(--color-paper);
+  --color-destructive: var(--color-sale);
+  --color-destructive-foreground: var(--color-paper);
+  --color-popover: var(--color-paper);
+  --color-popover-foreground: var(--color-ink-900);
+  --color-card: var(--color-paper);
+  --color-card-foreground: var(--color-ink-900);
+  --radius: var(--radius-md);
+
+  --shadow-panel: 0 12px 32px rgb(20 17 15 / 0.08);
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-fade-out: fade-out 120ms ease-in;
+  --animate-slide-in-left: slide-in-left 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-slide-out-left: slide-out-left 180ms ease-in;
+  --animate-panel-in: panel-in 160ms ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+
+  @keyframes slide-in-left {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+  }
+
+  @keyframes slide-out-left {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+  }
+
+  @keyframes panel-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 }
 
 @layer base {
