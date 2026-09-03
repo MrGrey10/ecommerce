@@ -6,7 +6,7 @@ import { productTypeSchema, type ProductListItem } from '@art-mento/shared-types
 import { asLocale } from '@/shared/lib/locale';
 import { listProducts } from '@/shared/api/content';
 import { HERO_SLIDES } from '@/shared/config/hero';
-import { localeHref } from '@/shared/config/navigation';
+import { categoryPath, localeHref } from '@/shared/config/navigation';
 import { pickLocalized } from '@/shared/lib/localized';
 import { cdnUrl } from '@/shared/lib/cdn';
 import { Container } from '@/shared/ui/container';
@@ -57,7 +57,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
           {categories.map(({ type, card }) => (
             <li key={type}>
-              <Link href={localeHref(locale, `/shop?type=${type}`)} className="group block">
+              <Link href={localeHref(locale, categoryPath(type))} className="group block">
                 <span className="relative block aspect-square overflow-hidden rounded-sm bg-sand-100">
                   <Image
                     src={cdnUrl(card.key)}

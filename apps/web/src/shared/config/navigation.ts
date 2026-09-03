@@ -1,4 +1,4 @@
-import type { Locale } from '@art-mento/shared-types';
+import type { Locale, ProductType } from '@art-mento/shared-types';
 import { productTypeSchema } from '@art-mento/shared-types';
 
 export type NavStatus = 'live' | 'stub';
@@ -37,9 +37,24 @@ const SHOP_ALL: NavEntry = { labelKey: 'menu.all', href: '/shop', status: 'live'
 
 const OUTLET: NavEntry = { labelKey: 'nav.outlet', href: '/shop?tag=outlet', status: 'live' };
 
+export const CATEGORY_SLUG: Record<ProductType, string> = {
+  ring: 'rings',
+  earrings: 'earrings',
+  necklace: 'necklaces',
+  pendant: 'pendants',
+  bracelet: 'bracelets',
+  chain: 'chains',
+  other: 'other',
+};
+
+export const categoryPath = (type: ProductType): string => `/shop/${CATEGORY_SLUG[type]}`;
+
+export const typeOfCategory = (slug: string): ProductType | undefined =>
+  (Object.keys(CATEGORY_SLUG) as ProductType[]).find((type) => CATEGORY_SLUG[type] === slug);
+
 const TYPE_ENTRIES: NavEntry[] = productTypeSchema.options.map((type) => ({
   labelKey: `menu.type.${type}`,
-  href: `/shop?type=${type}`,
+  href: categoryPath(type),
   status: 'live',
 }));
 

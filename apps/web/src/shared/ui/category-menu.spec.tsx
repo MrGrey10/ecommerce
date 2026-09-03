@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import messages from '../../../messages/uk.json';
+import { CATEGORY_SLUG } from '@/shared/config/navigation';
 import { CategoryMenu } from './category-menu';
 
 const renderMenu = () =>
@@ -30,7 +31,7 @@ describe('CategoryMenu', () => {
     for (const [type, label] of Object.entries(messages.menu.type)) {
       expect(screen.getByRole('link', { name: label })).toHaveProperty(
         'href',
-        `http://localhost:3000/uk/shop?type=${type}`,
+        `http://localhost:3000/uk/shop/${CATEGORY_SLUG[type as keyof typeof CATEGORY_SLUG]}`,
       );
     }
   });

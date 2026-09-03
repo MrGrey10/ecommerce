@@ -57,7 +57,10 @@
     "intro": "Gold 585 and 750, sterling silver 925. Every piece carries the Ukrainian state assay mark.",
     "count": "{count, plural, one {# piece} other {# pieces}}",
     "from": "from",
-    "empty": "The shop is still empty. First pieces are on their way."
+    "empty": "The shop is still empty. First pieces are on their way.",
+    "showMore": "Show 20 more",
+    "noMatches": "Nothing matches these filters.",
+    "resetFilters": "Clear filters"
   },
   "product": {
     "backToShop": "Shop",
@@ -296,5 +299,62 @@
   "rail": {
     "previous": "Previous",
     "next": "Next"
+  },
+  "facet": {
+    "group": {
+      "metal": "Metal",
+      "fineness": "Fineness",
+      "color": "Metal colour",
+      "stone": "Stone",
+      "stoneColor": "Stone colour",
+      "size": "Size",
+      "collection": "Collection",
+      "tag": "Tags",
+      "price": "Price"
+    },
+    "price": {
+      "0-1000000": "Under 10,000 ₴",
+      "1000000-3000000": "10,000 – 30,000 ₴",
+      "3000000-10000000": "30,000 – 100,000 ₴",
+      "10000000": "Over 100,000 ₴"
+    },
+    "title": "Filters",
+    "open": "Filters",
+    "close": "Close filters",
+    "clearAll": "Clear all",
+    "remove": "Remove {label}",
+    "apply": "Show results"
+  },
+  "stone": {
+    "diamond": "Diamond",
+    "sapphire": "Sapphire",
+    "emerald": "Emerald",
+    "ruby": "Ruby",
+    "topaz": "Topaz",
+    "amethyst": "Amethyst",
+    "opal": "Opal",
+    "pearl": "Pearl",
+    "zirconia": "Cubic zirconia",
+    "enamel": "Enamel",
+    "ceramic": "Ceramic",
+    "none": "No stone"
+  },
+  "stoneColor": {
+    "white": "White",
+    "blue": "Blue",
+    "green": "Green",
+    "red": "Red",
+    "yellow": "Yellow",
+    "pink": "Pink",
+    "black": "Black",
+    "colourless": "Colourless",
+    "purple": "Purple",
+    "brown": "Brown"
+  },
+  "sort": {
+    "label": "Sort",
+    "default": "Newest first",
+    "priceAsc": "Price, low to high",
+    "priceDesc": "Price, high to low"
   }
 }

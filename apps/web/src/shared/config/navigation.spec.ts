@@ -6,6 +6,7 @@ import {
   CATALOG_MENU,
   FOOTER_GROUPS,
   PRIMARY_NAV,
+  categoryPath,
   localeHref,
   stubSlugs,
   type NavEntry,
@@ -71,7 +72,7 @@ describe('navigation manifest', () => {
   });
 
   it('offers every product type in the catalog menu', () => {
-    const types = productTypeSchema.options.map((type) => `/shop?type=${type}`);
+    const types = productTypeSchema.options.map((type) => categoryPath(type));
 
     expect(CATALOG_MENU.map((entry) => entry.href)).toEqual(
       expect.arrayContaining(types),

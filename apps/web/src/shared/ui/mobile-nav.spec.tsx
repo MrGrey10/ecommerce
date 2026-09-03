@@ -32,7 +32,7 @@ describe('MobileNav', () => {
     expect(dialog).toBeTruthy();
     expect(screen.getByRole('link', { name: messages.menu.type.ring })).toHaveProperty(
       'href',
-      'http://localhost:3000/uk/shop?type=ring',
+      'http://localhost:3000/uk/shop/rings',
     );
     expect(screen.getByRole('link', { name: messages.page.guides.label })).toBeTruthy();
   });

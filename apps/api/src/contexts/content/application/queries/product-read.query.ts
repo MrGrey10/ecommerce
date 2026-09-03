@@ -5,6 +5,7 @@ import type {
   LocalizedString,
   ProductDocument,
   ProductListItem,
+  StoneKind,
 } from '@art-mento/shared-types';
 import { ProductNotFoundError } from '../../domain/errors/product-not-found.error';
 
@@ -13,8 +14,15 @@ interface ListRow {
   slug: string;
   name: LocalizedString;
   type: ProductListItem['type'];
+  subtype: string | null;
   metal: ProductListItem['metal'];
+  metal_colors: ProductListItem['metalColors'];
   fineness: ProductListItem['fineness'];
+  stone_kinds: StoneKind[] | null;
+  stone_colors: string[] | null;
+  sizes: string[] | null;
+  collection_slug: string | null;
+  collection_name: LocalizedString | null;
   tags: string[];
   from_price_uah: number;
   compare_at_from_price_uah: number | null;
@@ -58,7 +66,13 @@ interface DetailRow {
 }
 
 const LIST_SQL = `
-  SELECT p.id, p.slug, p.name, p.type, p.metal, p.fineness, p.tags,
+  SELECT p.id, p.slug, p.name, p.type, p.subtype, p.metal, p.metal_colors,
+         p.fineness, p.tags,
+         facets.stone_kinds,
+         facets.stone_colors,
+         sizes.sizes,
+         c.slug AS collection_slug,
+         c.name AS collection_name,
          cheapest.price_uah AS from_price_uah,
          cheapest.compare_at_price_uah AS compare_at_from_price_uah,
          cheapest.sku AS default_sku,
@@ -82,6 +96,18 @@ const LIST_SQL = `
     LIMIT 1
   ) card ON TRUE
   LEFT JOIN content.media_asset asset ON asset.id = card.asset_id
+  LEFT JOIN content.collection c ON c.id = p.collection_id
+  LEFT JOIN LATERAL (
+    SELECT array_agg(DISTINCT s.kind) AS stone_kinds,
+           array_remove(array_agg(DISTINCT s.color), NULL) AS stone_colors
+    FROM content.product_stone s
+    WHERE s.product_id = p.id AND s.kind <> 'none'
+  ) facets ON TRUE
+  LEFT JOIN LATERAL (
+    SELECT array_remove(array_agg(DISTINCT v.size), NULL) AS sizes
+    FROM content.product_variant v
+    WHERE v.product_id = p.id
+  ) sizes ON TRUE
   WHERE p.status = 'published'
   ORDER BY p.published_at DESC NULLS LAST
 `;
@@ -182,8 +208,17 @@ export class ProductReadQuery {
       slug: row.slug,
       name: row.name,
       type: row.type,
+      subtype: row.subtype ?? undefined,
       metal: row.metal,
+      metalColors: row.metal_colors,
       fineness: row.fineness,
+      stoneKinds: row.stone_kinds ?? [],
+      stoneColors: row.stone_colors ?? [],
+      sizes: row.sizes ?? [],
+      collection:
+        row.collection_slug && row.collection_name
+          ? { slug: row.collection_slug, name: row.collection_name }
+          : undefined,
       fromPriceUah: Number(row.from_price_uah),
       compareAtFromPriceUah: row.compare_at_from_price_uah
         ? Number(row.compare_at_from_price_uah)

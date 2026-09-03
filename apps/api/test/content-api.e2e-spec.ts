@@ -181,6 +181,78 @@ describe('content HTTP surface', () => {
       expect(listed?.card?.lqip).toBe('data:image/jpeg;base64,zzz');
     });
 
+    it('lists the values a filter rail needs: colours, stones, sizes', async () => {
+      const { id, body } = await createDraft({
+        metalColors: ['white', 'yellow'],
+        stones: [
+          {
+            kind: 'diamond',
+            color: 'white',
+            caratTotal: 0.25,
+            count: 3,
+            order: 0,
+          },
+          {
+            kind: 'sapphire',
+            color: 'blue',
+            caratTotal: 0.4,
+            count: 1,
+            order: 1,
+          },
+        ],
+        variants: [
+          {
+            sku: sku(),
+            metalColor: 'white',
+            size: '16',
+            priceUah: 4599000,
+            order: 0,
+          },
+          {
+            sku: sku(),
+            metalColor: 'yellow',
+            size: '17',
+            priceUah: 4899000,
+            order: 1,
+          },
+        ],
+      } as Partial<ProductDraftInput>);
+      await publish(id);
+
+      const response = await http().get('/api/content/products').expect(200);
+      const listed = (
+        response.body as {
+          slug: string;
+          metalColors: string[];
+          stoneKinds: string[];
+          stoneColors: string[];
+          sizes: string[];
+        }[]
+      ).find((item) => item.slug === body.slug);
+
+      expect(listed?.metalColors.sort()).toEqual(['white', 'yellow']);
+      expect(listed?.stoneKinds.sort()).toEqual(['diamond', 'sapphire']);
+      expect(listed?.stoneColors.sort()).toEqual(['blue', 'white']);
+      expect(listed?.sizes.sort()).toEqual(['16', '17']);
+    });
+
+    it('leaves the facet fields empty rather than absent when a product has no stones', async () => {
+      const { id, body } = await createDraft({ stones: [] });
+      await publish(id);
+
+      const response = await http().get('/api/content/products').expect(200);
+      const listed = (
+        response.body as {
+          slug: string;
+          stoneKinds: string[];
+          stoneColors: string[];
+        }[]
+      ).find((item) => item.slug === body.slug);
+
+      expect(listed?.stoneKinds).toEqual([]);
+      expect(listed?.stoneColors).toEqual([]);
+    });
+
     it('hides drafts from the list', async () => {
       const { body } = await createDraft();
 

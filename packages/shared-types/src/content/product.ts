@@ -213,14 +213,21 @@ export type ProductType = z.infer<typeof productTypeSchema>;
 export type Metal = z.infer<typeof metalSchema>;
 export type MetalColor = z.infer<typeof metalColorSchema>;
 export type Fineness = z.infer<typeof finenessSchema>;
+export type StoneKind = z.infer<typeof stoneKindSchema>;
 
 export interface ProductListItem {
   id: string;
   slug: string;
   name: { uk: string; en: string };
   type: ProductType;
+  subtype?: string;
   metal: Metal;
+  metalColors: MetalColor[];
   fineness: Fineness;
+  stoneKinds: StoneKind[];
+  stoneColors: string[];
+  sizes: string[];
+  collection?: { slug: string; name: { uk: string; en: string } };
   fromPriceUah: number;
   compareAtFromPriceUah?: number;
   tags: string[];

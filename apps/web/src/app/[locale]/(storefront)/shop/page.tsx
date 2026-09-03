@@ -6,7 +6,7 @@ import { asLocale } from '@/shared/lib/locale';
 import { listProducts } from '@/shared/api/content';
 import { Breadcrumbs } from '@/shared/ui/breadcrumbs';
 import { Container } from '@/shared/ui/container';
-import { ProductGrid } from '@/features/catalog/ui/product-grid';
+import { CatalogView } from '@/features/catalog/ui/catalog-view';
 
 export const revalidate = 3600;
 
@@ -49,7 +49,7 @@ export default async function ShopPage({ params }: { params: Promise<{ locale: s
       </header>
 
       <Suspense>
-        <ProductGrid products={products} locale={locale} />
+        <CatalogView products={products} locale={locale} />
       </Suspense>
     </Container>
   );
