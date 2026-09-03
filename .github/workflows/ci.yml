@@ -162,6 +162,17 @@ jobs:
           R2_ENDPOINT: http://localhost:9000
           NEXT_PUBLIC_CDN_BASE_URL: http://localhost:9000/artmento-media
 
+      - name: Fetch hero media
+        working-directory: apps/web
+        run: |
+          if [ -z "$PEXELS_API_KEY" ]; then
+            echo "PEXELS_API_KEY is not set; the hero falls back to its poster frames"
+            exit 0
+          fi
+          pnpm run media:hero
+        env:
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+
       - name: Build Web
         working-directory: apps/web
         run: pnpm run build

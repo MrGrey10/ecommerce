@@ -9,3 +9,5 @@ dist/
 .playwright-mcp/
 *.png
 !apps/web/public/**/*.png
+
+apps/web/public/hero/*.mp4

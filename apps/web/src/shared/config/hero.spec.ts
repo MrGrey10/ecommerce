@@ -29,23 +29,24 @@ describe('hero slides', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('points every media file at something that exists', () => {
-    const missing = HERO_SLIDES.flatMap((slide) =>
-      [slide.media.src, slide.media.poster]
-        .filter((src): src is string => Boolean(src))
-        .filter((src) => !existsSync(resolve(PUBLIC, src.replace(/^\//, ''))))
-        .map((src) => `${slide.id}: ${src}`),
-    );
+  it('points every committed image at something that exists', () => {
+    const missing = HERO_SLIDES.filter((slide) => slide.media.kind === 'image')
+      .filter((slide) => !existsSync(resolve(PUBLIC, slide.media.src.replace(/^\//, ''))))
+      .map((slide) => slide.id);
 
     expect(missing).toEqual([]);
   });
 
-  it('gives every video slide a poster, so the frame is never blank', () => {
-    const withoutPoster = HERO_SLIDES.filter(
-      (slide) => slide.media.kind === 'video' && !slide.media.poster,
-    ).map((slide) => slide.id);
+  it('ships the poster of every video slide, since the film itself is fetched', () => {
+    const missing = HERO_SLIDES.filter((slide) => slide.media.kind === 'video')
+      .filter(
+        (slide) =>
+          !slide.media.poster ||
+          !existsSync(resolve(PUBLIC, slide.media.poster.replace(/^\//, ''))),
+      )
+      .map((slide) => slide.id);
 
-    expect(withoutPoster).toEqual([]);
+    expect(missing).toEqual([]);
   });
 
   it.each(['uk', 'en'] as const)('writes kicker, headline and cta in %s', (locale) => {
