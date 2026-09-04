@@ -356,5 +356,15 @@
     "default": "Newest first",
     "priceAsc": "Price, low to high",
     "priceDesc": "Price, high to low"
+  },
+  "validation": {
+    "required": "Fill this in",
+    "tooShort": "At least {min} characters",
+    "tooLong": "At most {max} characters",
+    "phone": "A number like +380671234567",
+    "email": "Check the email address",
+    "quantityRange": "Between 1 and {max}",
+    "select": "Choose one",
+    "invalid": "Check this field"
   }
 }
