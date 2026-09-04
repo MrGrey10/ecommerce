@@ -346,9 +346,10 @@ describe('messageKeyOf', () => {
   });
 
   it('asks for a number when the value is not one', () => {
-    expect(messageKeyOf('quantity', issue({ code: 'invalid_type', params: {} })).key).toBe(
-      'validation.quantityRange',
-    );
+    expect(messageKeyOf('quantity', issue({ code: 'invalid_type', params: {} }))).toEqual({
+      key: 'validation.quantityRange',
+      params: { max: 10 },
+    });
   });
 
   it('asks for a choice when an option is not one of the allowed values', () => {
@@ -409,7 +410,7 @@ In `apps/web/messages/en.json`, the same block:
 Create `apps/web/src/shared/lib/validation-message.ts`:
 
 ```ts
-import type { FieldIssue } from '@art-mento/shared-types';
+import { CART_MAX_QUANTITY, type FieldIssue } from '@art-mento/shared-types';
 
 export interface ValidationMessage {
   key: string;
@@ -457,7 +458,10 @@ export const messageKeyOf = (field: string, issue: FieldIssue): ValidationMessag
   }
 
   if (QUANTITY_FIELDS.has(name)) {
-    return { key: 'validation.quantityRange', params: { max: issue.params.max ?? 0 } };
+    return {
+      key: 'validation.quantityRange',
+      params: { max: issue.params.max ?? CART_MAX_QUANTITY },
+    };
   }
 
   return generic(issue);
@@ -594,9 +598,11 @@ git commit -m "feat(web): read a number from an input without NaN"
 - Produces:
   - `<Field id label error children />` where `error` is an already-translated string or `undefined`
   - `useFieldValidation<T>(schema: ZodType<T>)` returning
-    `{ errorFor(field: string): string | undefined, validate(value: unknown): T | null, blur(field: string): void, showServerIssues(issues: FieldIssues): void, reset(): void, rootError: string | undefined }`
+    `{ errorFor(field: string): string | undefined, validate(value: unknown): T | null, blur(field: string, value: unknown): void, showServerIssues(issues: FieldIssues): void, reset(): void, rootError: string | undefined }`
 
-The hook holds two pieces of state: the issues from the last full parse, and whether a submit has been attempted. Before the first submit attempt nothing is shown. After it, `blur(field)` re-parses and updates that one field.
+The hook holds two pieces of state: the issues from the last full parse, and whether a submit has been attempted. Before the first submit attempt nothing is shown. After it, `blur(field, value)` re-parses the value the caller passes and updates that one field.
+
+`blur` takes the current value rather than reading one the hook captured at submit time. A captured value is always the value as it was when the submit failed, so the field's error could never clear once the user corrected it. The consuming form therefore builds one `draft()` helper returning the whole form value, and both `validate` and every `onBlur` call it.
 
 - [ ] **Step 1: Write the failing test for Field**
 
@@ -728,13 +734,14 @@ function Harness() {
   const [customerName, setName] = useState('');
   const [customerPhone, setPhone] = useState('');
   const validation = useFieldValidation(schema);
+  const draft = () => ({ customerName, customerPhone });
 
   return (
     <form
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        const parsed = validation.validate({ customerName, customerPhone });
+        const parsed = validation.validate(draft());
 
         if (parsed) {
           onValid(parsed);
@@ -746,7 +753,7 @@ function Harness() {
         id="name"
         value={customerName}
         onChange={(event) => setName(event.target.value)}
-        onBlur={() => validation.blur('customerName')}
+        onBlur={() => validation.blur('customerName', draft())}
       />
       <span data-testid="name-error">{validation.errorFor('customerName') ?? ''}</span>
       <label htmlFor="phone">Phone</label>
@@ -754,7 +761,7 @@ function Harness() {
         id="phone"
         value={customerPhone}
         onChange={(event) => setPhone(event.target.value)}
-        onBlur={() => validation.blur('customerPhone')}
+        onBlur={() => validation.blur('customerPhone', draft())}
       />
       <span data-testid="phone-error">{validation.errorFor('customerPhone') ?? ''}</span>
       <button type="submit">Place</button>
@@ -837,7 +844,7 @@ Create `apps/web/src/shared/lib/use-field-validation.ts`:
 ```ts
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ROOT_FIELD, issuesOf, type FieldIssues } from '@art-mento/shared-types';
 import type { ZodType } from 'zod';
@@ -847,7 +854,7 @@ export interface FieldValidation<T> {
   errorFor: (field: string) => string | undefined;
   rootError: string | undefined;
   validate: (value: unknown) => T | null;
-  blur: (field: string) => void;
+  blur: (field: string, value: unknown) => void;
   showServerIssues: (issues: FieldIssues) => void;
   reset: () => void;
 }
@@ -856,7 +863,6 @@ export function useFieldValidation<T>(schema: ZodType<T>): FieldValidation<T> {
   const t = useTranslations();
   const [issues, setIssues] = useState<FieldIssues>({});
   const [attempted, setAttempted] = useState(false);
-  const latest = useRef<unknown>(undefined);
 
   const messageFor = useCallback(
     (field: string): string | undefined => {
@@ -875,7 +881,6 @@ export function useFieldValidation<T>(schema: ZodType<T>): FieldValidation<T> {
 
   const validate = useCallback(
     (value: unknown): T | null => {
-      latest.current = value;
       setAttempted(true);
 
       const parsed = schema.safeParse(value);
@@ -894,12 +899,12 @@ export function useFieldValidation<T>(schema: ZodType<T>): FieldValidation<T> {
   );
 
   const blur = useCallback(
-    (field: string) => {
+    (field: string, value: unknown) => {
       if (!attempted) {
         return;
       }
 
-      const next = issuesOf(schema, latest.current);
+      const next = issuesOf(schema, value);
 
       setIssues((current) => {
         const merged = { ...current };
@@ -933,14 +938,12 @@ export function useFieldValidation<T>(schema: ZodType<T>): FieldValidation<T> {
 }
 ```
 
-`blur` re-parses the value captured by the last `validate` call. The consuming form must therefore pass its current values to `validate` on submit, which it does; between submits the latest values arrive through the next `validate`.
+`blur` parses the value its caller hands it, so a correction made after a failed submit is seen immediately.
 
 - [ ] **Step 8: Run it to verify it passes**
 
 Run: `pnpm --filter @art-mento/web test -- use-field-validation`
 Expected: PASS, all four cases.
-
-If the "clears a field error once the value is good" case fails because `blur` re-parses stale values, change the harness and the hook so `blur` takes the value: `blur(field: string, value: unknown)`. Update `use-field-validation.ts`, the harness, and Task 5 and 6 call sites to match.
 
 - [ ] **Step 9: Type check**
 
@@ -1054,7 +1057,6 @@ In `apps/web/src/features/checkout/ui/checkout-form.spec.tsx`, replace the `refu
     await user.type(field(messages.checkout.name), 'Оксана Левченко');
     await user.tab();
 
-    expect(screen.queryByText(messages.validation.required)).toBeDefined();
     expect(field(messages.checkout.name).getAttribute('aria-invalid')).toBeNull();
   });
 
@@ -1187,21 +1189,27 @@ Show the server's issues when they arrive:
 
 Import `useEffect` from `react` alongside `useState`.
 
+Add one `draft()` helper above `submit`, so the submit path and every `onBlur` validate the same value:
+
+```tsx
+  const draft = () => ({
+    customerName,
+    customerPhone,
+    customerEmail: customerEmail === '' ? undefined : customerEmail,
+    deliveryMethod,
+    deliveryAddress,
+    expectedTotalUah: totalUah,
+    idempotencyKey,
+  });
+```
+
 Replace the body of `submit` with:
 
 ```tsx
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const parsed = validation.validate({
-      customerName,
-      customerPhone,
-      customerEmail: customerEmail === '' ? undefined : customerEmail,
-      deliveryMethod,
-      deliveryAddress,
-      expectedTotalUah: totalUah,
-      idempotencyKey,
-    });
+    const parsed = validation.validate(draft());
 
     if (!parsed) {
       return;
@@ -1233,7 +1241,7 @@ Replace each of the four `<p className="flex flex-col gap-2">` field blocks with
               maxLength={120}
               value={customerName}
               onChange={(event) => setCustomerName(event.target.value)}
-              onBlur={() => validation.blur('customerName')}
+              onBlur={() => validation.blur('customerName', draft())}
               className="rounded-sm border border-ink-300/40 px-4 py-3 text-sm"
             />
           </Field>
@@ -1241,9 +1249,9 @@ Replace each of the four `<p className="flex flex-col gap-2">` field blocks with
 
 Do the same for the other three, keeping every existing attribute on the `<input>` and adding only `onBlur`:
 
-- phone: `id="checkout-phone"`, `error={validation.errorFor('customerPhone')}`, `onBlur={() => validation.blur('customerPhone')}`
-- email: `id="checkout-email"`, `error={validation.errorFor('customerEmail')}`, `onBlur={() => validation.blur('customerEmail')}`
-- address: `id="checkout-address"`, `error={validation.errorFor('deliveryAddress')}`, `onBlur={() => validation.blur('deliveryAddress')}`
+- phone: `id="checkout-phone"`, `error={validation.errorFor('customerPhone')}`, `onBlur={() => validation.blur('customerPhone', draft())}`
+- email: `id="checkout-email"`, `error={validation.errorFor('customerEmail')}`, `onBlur={() => validation.blur('customerEmail', draft())}`
+- address: `id="checkout-address"`, `error={validation.errorFor('deliveryAddress')}`, `onBlur={() => validation.blur('deliveryAddress', draft())}`
 
 The HTML attributes stay: they still drive the mobile keyboard (`type="tel"`, `type="email"`) and they document the rule next to the input. `noValidate` stops them from producing a second, untranslated error.
 
@@ -1386,14 +1394,17 @@ Clear it where the server-priced quantity already resets the draft:
 Replace `commitQuantity` with:
 
 ```tsx
+  const refuse = (issue: FieldIssue) => {
+    const { key, params } = messageKeyOf('quantity', issue);
+    setQuantityError(t(key, params));
+  };
+
   const commitQuantity = () => {
     const quantity = numberFromInput(draft);
-    const issues = issuesOf(cartQuantitySchema, quantity);
-    const issue = issues[''];
+    const issue = issuesOf(cartQuantitySchema, quantity)[ROOT_FIELD];
 
-    if (issue) {
-      const { key, params } = messageKeyOf('quantity', issue);
-      setQuantityError(t(key, params));
+    if (quantity === undefined || issue) {
+      refuse(issue ?? { code: 'invalid_type', message: 'not a number', params: {} });
 
       return;
     }
@@ -1401,12 +1412,14 @@ Replace `commitQuantity` with:
     setQuantityError(null);
 
     if (quantity !== line.quantity) {
-      onSetQuantity(line.sku, quantity as number);
+      onSetQuantity(line.sku, quantity);
     }
   };
 ```
 
-`cartQuantitySchema` is a scalar schema, so a failure has an empty path and lands under the root key — the same `ROOT_FIELD` constant Task 1 defines. Import `ROOT_FIELD` and use it instead of the literal `''`.
+`cartQuantitySchema` is a scalar schema, so a failure has an empty path and lands under the root key — the `ROOT_FIELD` constant Task 1 defines. The `quantity === undefined` branch is what narrows `number | undefined` down to `number` for `onSetQuantity`; do not reach for a cast. In practice `issuesOf` always reports an issue when the value is `undefined`, so the fallback issue is a type-level belt, not a second code path.
+
+Import `FieldIssue` and `ROOT_FIELD` alongside the other `@art-mento/shared-types` imports.
 
 Add the error id and the wiring to the input, keeping every existing attribute:
 
@@ -1723,8 +1736,10 @@ Add to `apps/web/src/features/admin/ui/variant-grid-editor.spec.tsx`:
 
     await user.clear(screen.getByLabelText('Price for AM-DTR-585-W15'));
 
-    expect(onChange).toHaveBeenCalled();
-    expect(JSON.stringify(onChange.mock.calls.at(-1))).not.toContain('null');
+    const variants = onChange.mock.calls.at(-1)?.[0] as Array<{ priceUah?: number }>;
+
+    expect(variants[0].priceUah).toBeUndefined();
+    expect(Number.isNaN(variants[0].priceUah)).toBe(false);
   });
 
   it('shows the error its parent passed for a variant field', () => {
@@ -1734,7 +1749,7 @@ Add to `apps/web/src/features/admin/ui/variant-grid-editor.spec.tsx`:
   });
 ```
 
-Match `renderGrid` to whatever helper already exists in that spec file; add an `errors` prop to it.
+Match `renderGrid` to whatever helper already exists in that spec file, and reshape the `onChange` assertion to the callback's real signature — read `variant-grid-editor.tsx` to see whether it hands back the whole variant array or an index and a patch, then assert on that shape. What must be asserted either way: the emptied price arrives as `undefined`, never as `NaN` and never as `0`. Add an `errors` prop to the helper.
 
 - [ ] **Step 2: Run them to verify they fail**
 
