@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import type { CartView } from '@art-mento/shared-types';
 import { localeOf } from '@/shared/lib/locale';
@@ -52,13 +53,22 @@ export function CartDrawer({ view, status, onSetQuantity, onRemove }: Props) {
             <span className="type-price text-2xl">{formatUah(view.subtotalUah, locale)}</span>
           </div>
 
-          <button
-            type="button"
-            disabled={!view.checkoutReady}
-            className="mt-8 w-full rounded-sm bg-ink-900 px-6 py-4 text-sm text-paper transition-colors hover:bg-gold-500 disabled:cursor-not-allowed disabled:bg-ink-300"
-          >
-            {t('cart.checkout')}
-          </button>
+          {view.checkoutReady ? (
+            <Link
+              href={`/${locale}/checkout`}
+              className="mt-8 block w-full rounded-sm bg-ink-900 px-6 py-4 text-center text-sm text-paper transition-colors hover:bg-gold-500"
+            >
+              {t('cart.checkout')}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled
+              className="mt-8 w-full cursor-not-allowed rounded-sm bg-ink-300 px-6 py-4 text-sm text-paper"
+            >
+              {t('cart.checkout')}
+            </button>
+          )}
         </>
       )}
     </section>

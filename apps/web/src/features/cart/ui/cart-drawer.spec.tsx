@@ -53,6 +53,24 @@ const renderDrawer = (cart: CartView, over: Partial<ComponentProps<typeof CartDr
 const quantityField = () => screen.getByLabelText<HTMLInputElement>(messages.cart.quantity);
 
 describe('CartDrawer', () => {
+  it('sends a ready cart on to checkout', () => {
+    renderDrawer(view());
+
+    expect(screen.getByRole('link', { name: messages.cart.checkout })).toHaveProperty(
+      'href',
+      'http://localhost:3000/en/checkout',
+    );
+  });
+
+  it('offers no way through while the cart cannot be checked out', () => {
+    renderDrawer(view({ checkoutReady: false }));
+
+    expect(screen.queryByRole('link', { name: messages.cart.checkout })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: messages.cart.checkout }).hasAttribute('disabled'),
+    ).toBe(true);
+  });
+
   it('says the cart is empty when it is', () => {
     renderDrawer(view({ lines: [], itemCount: 0, subtotalUah: 0, checkoutReady: false }));
 
@@ -63,7 +81,7 @@ describe('CartDrawer', () => {
     renderDrawer(view());
 
     expect(screen.getByText('Ring')).toBeDefined();
-    expect(screen.getByRole('button', { name: /checkout/i }).hasAttribute('disabled')).toBe(false);
+    expect(screen.getByRole('link', { name: /checkout/i })).toBeDefined();
   });
 
   it('marks a changed price without blocking checkout', () => {
@@ -75,7 +93,7 @@ describe('CartDrawer', () => {
     );
 
     expect(screen.getByText(messages.cart.priceChanged)).toBeDefined();
-    expect(screen.getByRole('button', { name: /checkout/i }).hasAttribute('disabled')).toBe(false);
+    expect(screen.getByRole('link', { name: /checkout/i })).toBeDefined();
   });
 
   it('refuses checkout while a line has too little stock, and says how little', () => {
