@@ -1729,27 +1729,33 @@ describe('ProductForm', () => {
 Add to `apps/web/src/features/admin/ui/variant-grid-editor.spec.tsx`:
 
 ```tsx
-  it('marks a price that is not a number without writing NaN into the draft', async () => {
+  it('reports an emptied price as no value rather than as NaN', async () => {
     const onChange = vi.fn();
-    renderGrid({ onChange, errors: {} });
+    render(<VariantGrid variants={[variant()]} onChange={onChange} errors={{}} />);
     const user = userEvent.setup();
 
-    await user.clear(screen.getByLabelText('Price for AM-DTR-585-W15'));
+    await user.clear(screen.getByLabelText('Price for AM-RING-W-16'));
 
-    const variants = onChange.mock.calls.at(-1)?.[0] as Array<{ priceUah?: number }>;
+    const variants = onChange.mock.calls.at(-1)?.[0] as VariantInput[];
 
     expect(variants[0].priceUah).toBeUndefined();
     expect(Number.isNaN(variants[0].priceUah)).toBe(false);
   });
 
   it('shows the error its parent passed for a variant field', () => {
-    renderGrid({ errors: { 'variants.0.priceUah': 'Too small: expected number to be >0' } });
+    render(
+      <VariantGrid
+        variants={[variant()]}
+        onChange={vi.fn()}
+        errors={{ 'variants.0.priceUah': 'Too small: expected number to be >0' }}
+      />,
+    );
 
     expect(screen.getByRole('alert').textContent).toContain('Too small');
   });
 ```
 
-Match `renderGrid` to whatever helper already exists in that spec file, and reshape the `onChange` assertion to the callback's real signature — read `variant-grid-editor.tsx` to see whether it hands back the whole variant array or an index and a patch, then assert on that shape. What must be asserted either way: the emptied price arrives as `undefined`, never as `NaN` and never as `0`. Add an `errors` prop to the helper.
+That spec file already has a `variant()` factory whose sku is `AM-RING-W-16` and a stateful `Harness`; these two cases render `VariantGrid` directly with a `vi.fn()` so the call can be inspected. `onChange` hands back the whole `VariantInput[]`, which is why the assertion indexes `[0]`. Every existing case in the file must keep passing, so `errors` needs a default of `{}` in `Props` or every existing render site needs the prop added — prefer the default.
 
 - [ ] **Step 2: Run them to verify they fail**
 
