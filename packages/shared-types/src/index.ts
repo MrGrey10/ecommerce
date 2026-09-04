@@ -14,3 +14,4 @@ export * from './content/media';
 export * from './cart/cart';
 export * from './orders/orders';
 export * from './orders/payment';
+export * from './validation/field-errors';
