@@ -1,22 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import type { ProductImageInput } from '@art-mento/shared-types';
+import type { FieldErrors, ProductImageInput } from '@art-mento/shared-types';
 import { finishUpload, startUpload } from '@/features/admin/actions';
 import { cdnUrl } from '@/shared/lib/cdn';
 import { readImageFile, sha256 } from '@/features/admin/model/upload';
+import { FieldError, errorProps } from './field-error';
 import { FocalPicker } from './focal-picker';
 
 interface Props {
   images: ProductImageInput[];
   onChange: (images: ProductImageInput[]) => void;
+  errors?: FieldErrors;
 }
 
 interface KnownAsset extends ProductImageInput {
   key?: string;
 }
 
-export function MediaPicker({ images, onChange }: Props) {
+export function MediaPicker({ images, onChange, errors = {} }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [keys, setKeys] = useState<Record<string, string>>({});
@@ -135,8 +137,10 @@ export function MediaPicker({ images, onChange }: Props) {
                     )
                   }
                   aria-label={`Alt text uk for photo ${index + 1}`}
+                  {...errorProps(errors, `images.${index}.alt.uk`)}
                   className="w-full rounded-sm border border-ink-300 px-2 py-1 text-xs"
                 />
+                <FieldError errors={errors} path={`images.${index}.alt.uk`} />
                 <input
                   value={image.alt.en}
                   onChange={(event) =>
@@ -149,8 +153,10 @@ export function MediaPicker({ images, onChange }: Props) {
                     )
                   }
                   aria-label={`Alt text en for photo ${index + 1}`}
+                  {...errorProps(errors, `images.${index}.alt.en`)}
                   className="w-full rounded-sm border border-ink-300 px-2 py-1 text-xs"
                 />
+                <FieldError errors={errors} path={`images.${index}.alt.en`} />
                 <button
                   type="button"
                   onClick={() =>

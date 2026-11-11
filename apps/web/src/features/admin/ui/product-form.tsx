@@ -395,7 +395,7 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
 
         <section className="space-y-4">
           <h2 className="font-display text-2xl">Media</h2>
-          <MediaPicker images={draft.images} onChange={(images) => patch({ images })} />
+          <MediaPicker images={draft.images} onChange={(images) => patch({ images })} errors={errors} />
         </section>
 
         <section className="space-y-4">
