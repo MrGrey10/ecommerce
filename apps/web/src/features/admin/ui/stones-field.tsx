@@ -144,6 +144,7 @@ export function StonesField({ stones, onChange, errors = {} }: Props) {
                     Origin for stone {position}
                     <select
                       className={cell}
+                      {...errorProps(errors, `stones.${index}.origin`)}
                       value={stone.origin ?? ''}
                       onChange={(event) =>
                         update(index, {
@@ -159,6 +160,7 @@ export function StonesField({ stones, onChange, errors = {} }: Props) {
                       ))}
                     </select>
                   </label>
+                  <FieldError errors={errors} path={`stones.${index}.origin`} />
 
                   <label className={small}>
                     Certificate lab for stone {position}
@@ -187,6 +189,7 @@ export function StonesField({ stones, onChange, errors = {} }: Props) {
                     </select>
                   </label>
                   <FieldError errors={errors} path={`stones.${index}.certificate.lab`} />
+                  <FieldError errors={errors} path={`stones.${index}.certificate`} />
                 </div>
 
                 {stone.certificate ? (

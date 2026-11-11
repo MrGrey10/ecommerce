@@ -128,4 +128,23 @@ describe('StonesField', () => {
     expect(input.getAttribute('aria-describedby')).toBe(alert.id);
     expect(alert.closest('label')).toBeNull();
   });
+
+  it('shows an origin error and a whole-certificate error on the stone', () => {
+    render(
+      <StonesField
+        stones={[{ kind: 'diamond' }]}
+        onChange={vi.fn()}
+        errors={{
+          'stones.0.origin': 'pick an origin',
+          'stones.0.certificate': 'certificate is malformed',
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByLabelText('Origin for stone 1').getAttribute('aria-invalid'),
+    ).toBe('true');
+    expect(screen.getByText('pick an origin')).toBeDefined();
+    expect(screen.getByText('certificate is malformed')).toBeDefined();
+  });
 });
