@@ -5,7 +5,7 @@ import {
   engravingInputSchema,
   type ProductDraftInput,
 } from '@art-mento/shared-types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EngravingField } from './engraving-field';
 
 type Engraving = ProductDraftInput['engraving'];
@@ -95,5 +95,36 @@ describe('EngravingField', () => {
 
     expect(engravingInputSchema.safeParse(written()).success).toBe(false);
     expect(screen.getByText(/at most 60/i)).toBeDefined();
+  });
+
+  it('treats unparseable price input as missing rather than as zero', async () => {
+    render(
+      <Harness
+        initial={{ enabled: true, maxChars: 20, fonts: ['Cormorant'], priceUah: 20000 }}
+      />,
+    );
+
+    const price = screen.getByLabelText(/engraving price/i);
+    await userEvent.clear(price);
+    await userEvent.type(price, 'abc');
+
+    expect(written()?.priceUah).toBeUndefined();
+    expect(engravingInputSchema.safeParse(written()).success).toBe(false);
+  });
+
+  it('shows the error its parent passed outside the label', () => {
+    render(
+      <EngravingField
+        engraving={{ enabled: true, maxChars: 20, fonts: ['Cormorant'], priceUah: 0 }}
+        onChange={vi.fn()}
+        errors={{ 'engraving.priceUah': 'Invalid input' }}
+      />,
+    );
+
+    const input = screen.getByLabelText('Engraving price, kopiyky');
+    const alert = screen.getByRole('alert');
+
+    expect(input.getAttribute('aria-describedby')).toBe(alert.id);
+    expect(alert.closest('label')).toBeNull();
   });
 });

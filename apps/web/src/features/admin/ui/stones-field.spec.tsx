@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ProductDraftInput } from '@art-mento/shared-types';
 import { productDraftInputSchema } from '@art-mento/shared-types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { StonesField } from './stones-field';
 
 type Stones = ProductDraftInput['stones'];
@@ -101,5 +101,31 @@ describe('StonesField', () => {
         { kind: 'diamond', certificate: { lab: 'GIA', number: 'no' } },
       ]).success,
     ).toBe(false);
+  });
+
+  it('keeps unparseable carat input out of the draft instead of storing NaN', async () => {
+    render(<Harness initial={[{ kind: 'diamond' }]} />);
+
+    await userEvent.type(screen.getByLabelText(/carat total for stone 1/i), 'abc');
+
+    expect(screen.getByLabelText(/carat total for stone 1/i)).toHaveProperty('value', '');
+    expect(validParent([{ kind: 'diamond', caratTotal: undefined }]).success).toBe(true);
+  });
+
+  it('shows a stone error outside the label and points the control at it', () => {
+    render(
+      <StonesField
+        stones={[{ kind: 'diamond', caratTotal: -1 }]}
+        onChange={vi.fn()}
+        errors={{ 'stones.0.caratTotal': 'Too small: expected number to be >0' }}
+      />,
+    );
+
+    const input = screen.getByLabelText('Carat total for stone 1');
+    const alert = screen.getByRole('alert');
+
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe(alert.id);
+    expect(alert.closest('label')).toBeNull();
   });
 });

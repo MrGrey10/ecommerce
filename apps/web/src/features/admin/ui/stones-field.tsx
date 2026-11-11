@@ -6,6 +6,8 @@ import {
   type FieldErrors,
   type ProductDraftInput,
 } from '@art-mento/shared-types';
+import { numberFromInput } from '@/shared/lib/numeric';
+import { FieldError, errorProps } from './field-error';
 
 type Stones = ProductDraftInput['stones'];
 type Stone = Stones[number];
@@ -25,19 +27,7 @@ const small = 'type-micro text-ink-600';
 const action =
   'type-micro rounded-sm border border-ink-300 px-2 py-1 hover:border-ink-900';
 
-const numberOrUndefined = (raw: string): number | undefined =>
-  raw.trim() === '' ? undefined : Number(raw);
-
 export function StonesField({ stones, onChange, errors = {} }: Props) {
-  const invalid = (path: string) => (errors[path] ? ('true' as const) : undefined);
-
-  const errorFor = (path: string) =>
-    errors[path] ? (
-      <span role="alert" className="block text-sm text-sale">
-        {errors[path]}
-      </span>
-    ) : null;
-
   const update = (index: number, changes: Partial<Stone>) =>
     onChange(
       stones.map((stone, position) =>
@@ -66,145 +56,159 @@ export function StonesField({ stones, onChange, errors = {} }: Props) {
                 key={`stone-${index}`}
                 className="grid grid-cols-2 gap-3 rounded-sm border border-ink-300/60 p-3 sm:grid-cols-3"
               >
-                <label className={small}>
-                  Kind for stone {position}
-                  <select
-                    className={cell}
-                    aria-invalid={invalid(`stones.${index}.kind`)}
-                    value={stone.kind}
-                    onChange={(event) =>
-                      update(index, { kind: event.target.value as Stone['kind'] })
-                    }
-                  >
-                    {KINDS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {kind}
-                      </option>
-                    ))}
-                  </select>
-                  {errorFor(`stones.${index}.kind`)}
-                </label>
-
-                <label className={small}>
-                  Colour for stone {position}
-                  <input
-                    className={cell}
-                    aria-invalid={invalid(`stones.${index}.color`)}
-                    value={stone.color ?? ''}
-                    onChange={(event) =>
-                      update(index, { color: event.target.value || undefined })
-                    }
-                  />
-                  {errorFor(`stones.${index}.color`)}
-                </label>
-
-                <label className={small}>
-                  Carat total for stone {position}
-                  <input
-                    className={cell}
-                    aria-invalid={invalid(`stones.${index}.caratTotal`)}
-                    inputMode="decimal"
-                    value={stone.caratTotal ?? ''}
-                    onChange={(event) =>
-                      update(index, { caratTotal: numberOrUndefined(event.target.value) })
-                    }
-                  />
-                  {errorFor(`stones.${index}.caratTotal`)}
-                </label>
-
-                <label className={small}>
-                  Count for stone {position}
-                  <input
-                    className={cell}
-                    aria-invalid={invalid(`stones.${index}.count`)}
-                    inputMode="numeric"
-                    value={stone.count ?? ''}
-                    onChange={(event) =>
-                      update(index, { count: numberOrUndefined(event.target.value) })
-                    }
-                  />
-                  {errorFor(`stones.${index}.count`)}
-                </label>
-
-                <label className={small}>
-                  Cut for stone {position}
-                  <input
-                    className={cell}
-                    aria-invalid={invalid(`stones.${index}.cut`)}
-                    value={stone.cut ?? ''}
-                    onChange={(event) =>
-                      update(index, { cut: event.target.value || undefined })
-                    }
-                  />
-                  {errorFor(`stones.${index}.cut`)}
-                </label>
-
-                <label className={small}>
-                  Origin for stone {position}
-                  <select
-                    className={cell}
-                    value={stone.origin ?? ''}
-                    onChange={(event) =>
-                      update(index, {
-                        origin: (event.target.value || undefined) as Stone['origin'],
-                      })
-                    }
-                  >
-                    <option value="">unspecified</option>
-                    {ORIGINS.map((origin) => (
-                      <option key={origin} value={origin}>
-                        {origin}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className={small}>
-                  Certificate lab for stone {position}
-                  <select
-                    className={cell}
-                    aria-invalid={invalid(`stones.${index}.certificate.lab`)}
-                    value={stone.certificate?.lab ?? ''}
-                    onChange={(event) =>
-                      update(index, {
-                        certificate: event.target.value
-                          ? {
-                              lab: event.target.value as 'GIA' | 'IGI' | 'other',
-                              number: stone.certificate?.number ?? '',
-                              assetId: stone.certificate?.assetId,
-                            }
-                          : undefined,
-                      })
-                    }
-                  >
-                    <option value="">none</option>
-                    {LABS.map((lab) => (
-                      <option key={lab} value={lab}>
-                        {lab}
-                      </option>
-                    ))}
-                  </select>
-                  {errorFor(`stones.${index}.certificate.lab`)}
-                </label>
-
-                {stone.certificate ? (
+                <div>
                   <label className={small}>
-                    Certificate number for stone {position}
+                    Kind for stone {position}
+                    <select
+                      className={cell}
+                      {...errorProps(errors, `stones.${index}.kind`)}
+                      value={stone.kind}
+                      onChange={(event) =>
+                        update(index, { kind: event.target.value as Stone['kind'] })
+                      }
+                    >
+                      {KINDS.map((kind) => (
+                        <option key={kind} value={kind}>
+                          {kind}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <FieldError errors={errors} path={`stones.${index}.kind`} />
+                </div>
+
+                <div>
+                  <label className={small}>
+                    Colour for stone {position}
                     <input
                       className={cell}
-                      aria-invalid={invalid(`stones.${index}.certificate.number`)}
-                      value={stone.certificate.number}
+                      {...errorProps(errors, `stones.${index}.color`)}
+                      value={stone.color ?? ''}
                       onChange={(event) =>
-                        update(index, {
-                          certificate: {
-                            ...stone.certificate!,
-                            number: event.target.value,
-                          },
-                        })
+                        update(index, { color: event.target.value || undefined })
                       }
                     />
-                    {errorFor(`stones.${index}.certificate.number`)}
                   </label>
+                  <FieldError errors={errors} path={`stones.${index}.color`} />
+                </div>
+
+                <div>
+                  <label className={small}>
+                    Carat total for stone {position}
+                    <input
+                      className={cell}
+                      {...errorProps(errors, `stones.${index}.caratTotal`)}
+                      inputMode="decimal"
+                      value={stone.caratTotal ?? ''}
+                      onChange={(event) =>
+                        update(index, { caratTotal: numberFromInput(event.target.value) })
+                      }
+                    />
+                  </label>
+                  <FieldError errors={errors} path={`stones.${index}.caratTotal`} />
+                </div>
+
+                <div>
+                  <label className={small}>
+                    Count for stone {position}
+                    <input
+                      className={cell}
+                      {...errorProps(errors, `stones.${index}.count`)}
+                      inputMode="numeric"
+                      value={stone.count ?? ''}
+                      onChange={(event) =>
+                        update(index, { count: numberFromInput(event.target.value) })
+                      }
+                    />
+                  </label>
+                  <FieldError errors={errors} path={`stones.${index}.count`} />
+                </div>
+
+                <div>
+                  <label className={small}>
+                    Cut for stone {position}
+                    <input
+                      className={cell}
+                      {...errorProps(errors, `stones.${index}.cut`)}
+                      value={stone.cut ?? ''}
+                      onChange={(event) =>
+                        update(index, { cut: event.target.value || undefined })
+                      }
+                    />
+                  </label>
+                  <FieldError errors={errors} path={`stones.${index}.cut`} />
+                </div>
+
+                <div>
+                  <label className={small}>
+                    Origin for stone {position}
+                    <select
+                      className={cell}
+                      value={stone.origin ?? ''}
+                      onChange={(event) =>
+                        update(index, {
+                          origin: (event.target.value || undefined) as Stone['origin'],
+                        })
+                      }
+                    >
+                      <option value="">unspecified</option>
+                      {ORIGINS.map((origin) => (
+                        <option key={origin} value={origin}>
+                          {origin}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className={small}>
+                    Certificate lab for stone {position}
+                    <select
+                      className={cell}
+                      {...errorProps(errors, `stones.${index}.certificate.lab`)}
+                      value={stone.certificate?.lab ?? ''}
+                      onChange={(event) =>
+                        update(index, {
+                          certificate: event.target.value
+                            ? {
+                                lab: event.target.value as 'GIA' | 'IGI' | 'other',
+                                number: stone.certificate?.number ?? '',
+                                assetId: stone.certificate?.assetId,
+                              }
+                            : undefined,
+                        })
+                      }
+                    >
+                      <option value="">none</option>
+                      {LABS.map((lab) => (
+                        <option key={lab} value={lab}>
+                          {lab}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <FieldError errors={errors} path={`stones.${index}.certificate.lab`} />
+                </div>
+
+                {stone.certificate ? (
+                  <div>
+                    <label className={small}>
+                      Certificate number for stone {position}
+                      <input
+                        className={cell}
+                        {...errorProps(errors, `stones.${index}.certificate.number`)}
+                        value={stone.certificate.number}
+                        onChange={(event) =>
+                          update(index, {
+                            certificate: {
+                              ...stone.certificate!,
+                              number: event.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                    <FieldError errors={errors} path={`stones.${index}.certificate.number`} />
+                  </div>
                 ) : null}
 
                 <div className="flex items-end">

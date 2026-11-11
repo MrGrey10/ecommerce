@@ -82,4 +82,18 @@ describe('VariantGrid', () => {
 
     expect(screen.getByRole('alert').textContent).toContain('Too small');
   });
+
+  it('points an errored control at its error line', () => {
+    render(
+      <VariantGrid
+        variants={[variant()]}
+        onChange={vi.fn()}
+        errors={{ 'variants.0.priceUah': 'Too small' }}
+      />,
+    );
+
+    const input = screen.getByLabelText('Price for AM-RING-W-16');
+
+    expect(input.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id);
+  });
 });

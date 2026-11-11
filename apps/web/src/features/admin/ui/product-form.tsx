@@ -9,6 +9,7 @@ import { buildVariantGrid } from '@/features/admin/model/variant-grid';
 import { Autosave, type AutosaveState } from '@/features/admin/model/autosave';
 import type { AdminRevision } from '@/shared/admin/client';
 import { numberFromInput } from '@/shared/lib/numeric';
+import { FieldError, errorProps } from './field-error';
 import { RichTextField } from './rich-text-field';
 import { MediaPicker } from './media-picker';
 import { VariantGrid } from './variant-grid-editor';
@@ -34,7 +35,6 @@ interface Props {
 const field = 'mt-2 w-full rounded-sm border border-ink-300 px-3 py-2 text-sm focus:border-ink-900';
 const label = 'block';
 const legend = 'type-micro text-ink-600';
-const errorLine = 'mt-1 block text-sm text-sale';
 const AUTOSAVE_DELAY_MS = 1200;
 
 const AUTOSAVE_LABEL: Record<AutosaveState, string> = {
@@ -78,18 +78,6 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
   }, [draft]);
 
   const errorCount = Object.keys(errors).length;
-
-  const fieldProps = (path: string) => ({
-    'aria-invalid': errors[path] ? ('true' as const) : undefined,
-    'aria-describedby': errors[path] ? `${path}-error` : undefined,
-  });
-
-  const errorFor = (path: string) =>
-    errors[path] ? (
-      <span id={`${path}-error`} role="alert" className={errorLine}>
-        {errors[path]}
-      </span>
-    ) : null;
 
   useEffect(() => {
     if (!productId || errorCount > 0) {
@@ -171,10 +159,10 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                 value={draft.slug}
                 onChange={(event) => patch({ slug: event.target.value })}
                 className={field}
-                {...fieldProps('slug')}
+                {...errorProps(errors, 'slug')}
               />
             </label>
-            {errorFor('slug')}
+            <FieldError errors={errors} path='slug' />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -184,10 +172,10 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                   value={draft.name.uk}
                   onChange={(event) => patch({ name: { ...draft.name, uk: event.target.value } })}
                   className={field}
-                  {...fieldProps('name.uk')}
+                  {...errorProps(errors, 'name.uk')}
                 />
               </label>
-              {errorFor('name.uk')}
+              <FieldError errors={errors} path='name.uk' />
             </div>
             <div>
               <label className={label}>
@@ -196,21 +184,25 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                   value={draft.name.en}
                   onChange={(event) => patch({ name: { ...draft.name, en: event.target.value } })}
                   className={field}
-                  {...fieldProps('name.en')}
+                  {...errorProps(errors, 'name.en')}
                 />
               </label>
-              {errorFor('name.en')}
+              <FieldError errors={errors} path='name.en' />
             </div>
           </div>
           <RichTextField
             label="Description uk"
             value={draft.description?.uk}
             onChange={(doc) => patch({ description: mergeDoc(draft.description, 'uk', doc) })}
+            errors={errors}
+            path="description.uk"
           />
           <RichTextField
             label="Description en"
             value={draft.description?.en}
             onChange={(doc) => patch({ description: mergeDoc(draft.description, 'en', doc) })}
+            errors={errors}
+            path="description.en"
           />
         </section>
 
@@ -224,7 +216,7 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                   value={draft.type}
                   onChange={(event) => patch({ type: event.target.value as ProductDraftInput['type'] })}
                   className={field}
-                  {...fieldProps('type')}
+                  {...errorProps(errors, 'type')}
                 >
                   {TYPES.map((type) => (
                     <option key={type} value={type}>
@@ -233,7 +225,7 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                   ))}
                 </select>
               </label>
-              {errorFor('type')}
+              <FieldError errors={errors} path='type' />
             </div>
             <div>
               <label className={label}>
@@ -246,13 +238,13 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                     patch({ metal, fineness: FINENESS[metal][0] });
                   }}
                   className={field}
-                  {...fieldProps('metal')}
+                  {...errorProps(errors, 'metal')}
                 >
                   <option value="gold">gold</option>
                   <option value="silver">silver</option>
                 </select>
               </label>
-              {errorFor('metal')}
+              <FieldError errors={errors} path='metal' />
             </div>
             <div>
               <label className={label}>
@@ -261,7 +253,7 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                   value={draft.fineness}
                   onChange={(event) => patch({ fineness: event.target.value as ProductDraftInput['fineness'] })}
                   className={field}
-                  {...fieldProps('fineness')}
+                  {...errorProps(errors, 'fineness')}
                 >
                   {FINENESS[draft.metal].map((value) => (
                     <option key={value} value={value}>
@@ -270,7 +262,7 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                   ))}
                 </select>
               </label>
-              {errorFor('fineness')}
+              <FieldError errors={errors} path='fineness' />
             </div>
             <div>
               <label className={label}>
@@ -281,10 +273,10 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                   value={draft.averageWeightGrams}
                   onChange={(event) => patch({ averageWeightGrams: numberFromInput(event.target.value) })}
                   className={field}
-                  {...fieldProps('averageWeightGrams')}
+                  {...errorProps(errors, 'averageWeightGrams')}
                 />
               </label>
-              {errorFor('averageWeightGrams')}
+              <FieldError errors={errors} path='averageWeightGrams' />
             </div>
             <div>
               <label className={label}>
@@ -295,10 +287,10 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                   value={draft.shippingWeightGrams}
                   onChange={(event) => patch({ shippingWeightGrams: numberFromInput(event.target.value) })}
                   className={field}
-                  {...fieldProps('shippingWeightGrams')}
+                  {...errorProps(errors, 'shippingWeightGrams')}
                 />
               </label>
-              {errorFor('shippingWeightGrams')}
+              <FieldError errors={errors} path='shippingWeightGrams' />
             </div>
             <div>
               <label className={label}>
@@ -310,10 +302,10 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                     patch({ madeToOrderDays: numberFromInput(event.target.value) })
                   }
                   className={field}
-                  {...fieldProps('madeToOrderDays')}
+                  {...errorProps(errors, 'madeToOrderDays')}
                 />
               </label>
-              {errorFor('madeToOrderDays')}
+              <FieldError errors={errors} path='madeToOrderDays' />
             </div>
           </div>
           <label className="flex items-center gap-2 text-sm">
@@ -384,7 +376,7 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
               })}
             </div>
           </fieldset>
-          {errorFor('metalColors')}
+          <FieldError errors={errors} path='metalColors' />
           <VariantGrid
             variants={draft.variants}
             onChange={(variants: VariantInput[]) => patch({ variants })}
@@ -407,6 +399,7 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
               gender: draft.gender,
             }}
             onChange={(changes) => patch(changes)}
+            errors={errors}
           />
           <StonesField stones={draft.stones} onChange={(stones) => patch({ stones })} errors={errors} />
           <EngravingField
@@ -418,7 +411,7 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
 
         <section className="space-y-4">
           <h2 className="font-display text-2xl">Search</h2>
-          <SeoField seo={draft.seo} onChange={(seo) => patch({ seo })} />
+          <SeoField seo={draft.seo} onChange={(seo) => patch({ seo })} errors={errors} />
         </section>
       </div>
 

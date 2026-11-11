@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ProductDraftInput } from '@art-mento/shared-types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SeoField } from './seo-field';
 
 type Seo = ProductDraftInput['seo'];
@@ -60,5 +60,20 @@ describe('SeoField', () => {
     await userEvent.type(screen.getByLabelText(/seo description, uk/i), 'a'.repeat(30));
 
     expect(screen.getByText(/30 \/ 160/)).toBeDefined();
+  });
+
+  it('shows the error its parent passed on the SEO title', () => {
+    render(
+      <SeoField
+        seo={{ title: { uk: '', en: 'x' } }}
+        onChange={vi.fn()}
+        errors={{ 'seo.title.uk': 'Too small: expected string to have >=1 characters' }}
+      />,
+    );
+
+    const input = screen.getByLabelText('SEO title, uk');
+
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('alert').textContent).toContain('Too small');
   });
 });

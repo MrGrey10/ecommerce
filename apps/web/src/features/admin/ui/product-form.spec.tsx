@@ -88,4 +88,14 @@ describe('ProductForm', () => {
 
     expect(screen.queryByText(/^slug: /)).toBeNull();
   });
+
+  it('flags an emptied engraving price on its own field', async () => {
+    renderForm();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByLabelText(/allow engraving/i));
+    await user.clear(screen.getByLabelText(/engraving price/i));
+
+    expect(screen.getByLabelText(/engraving price/i).getAttribute('aria-invalid')).toBe('true');
+  });
 });

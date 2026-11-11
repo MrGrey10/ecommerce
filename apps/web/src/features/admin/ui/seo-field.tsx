@@ -1,12 +1,14 @@
 'use client';
 
-import type { ProductDraftInput } from '@art-mento/shared-types';
+import type { FieldErrors, ProductDraftInput } from '@art-mento/shared-types';
+import { FieldError, errorProps } from './field-error';
 
 type Seo = ProductDraftInput['seo'];
 
 interface Props {
   seo: Seo;
   onChange: (seo: Seo) => void;
+  errors?: FieldErrors;
 }
 
 const DESCRIPTION_BUDGET = 160;
@@ -21,7 +23,7 @@ const emptyish = (seo: NonNullable<Seo>): boolean =>
   !seo.description?.en &&
   !seo.ogAssetId;
 
-export function SeoField({ seo, onChange }: Props) {
+export function SeoField({ seo, onChange, errors = {} }: Props) {
   const write = (changes: Partial<NonNullable<Seo>>) => {
     const next = { ...(seo ?? {}), ...changes } as NonNullable<Seo>;
 
@@ -39,24 +41,29 @@ export function SeoField({ seo, onChange }: Props) {
         SEO title, uk
         <input
           className={field}
+          {...errorProps(errors, 'seo.title.uk')}
           value={title.uk}
           onChange={(event) => write({ title: { ...title, uk: event.target.value } })}
         />
       </label>
+      <FieldError errors={errors} path="seo.title.uk" />
 
       <label className={small}>
         SEO title, en
         <input
           className={field}
+          {...errorProps(errors, 'seo.title.en')}
           value={title.en}
           onChange={(event) => write({ title: { ...title, en: event.target.value } })}
         />
       </label>
+      <FieldError errors={errors} path="seo.title.en" />
 
       <label className={small}>
         SEO description, uk
         <textarea
           className={field}
+          {...errorProps(errors, 'seo.description.uk')}
           rows={2}
           value={description.uk}
           onChange={(event) =>
@@ -67,11 +74,13 @@ export function SeoField({ seo, onChange }: Props) {
           {description.uk.length} / {DESCRIPTION_BUDGET}
         </span>
       </label>
+      <FieldError errors={errors} path="seo.description.uk" />
 
       <label className={small}>
         SEO description, en
         <textarea
           className={field}
+          {...errorProps(errors, 'seo.description.en')}
           rows={2}
           value={description.en}
           onChange={(event) =>
@@ -82,6 +91,7 @@ export function SeoField({ seo, onChange }: Props) {
           {description.en.length} / {DESCRIPTION_BUDGET}
         </span>
       </label>
+      <FieldError errors={errors} path="seo.description.en" />
     </fieldset>
   );
 }

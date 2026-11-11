@@ -1,6 +1,7 @@
 'use client';
 
 import type { FieldErrors, VariantInput } from '@art-mento/shared-types';
+import { FieldError, errorProps } from './field-error';
 import { numberFromInput } from '@/shared/lib/numeric';
 
 interface Props {
@@ -19,16 +20,6 @@ export function VariantGrid({ variants, onChange, errors = {} }: Props) {
       </p>
     );
   }
-
-  const invalid = (index: number, key: keyof VariantInput) =>
-    errors[`variants.${index}.${key}`] ? ('true' as const) : undefined;
-
-  const errorFor = (index: number, key: keyof VariantInput) =>
-    errors[`variants.${index}.${key}`] ? (
-      <span role="alert" className="block text-sm text-sale">
-        {errors[`variants.${index}.${key}`]}
-      </span>
-    ) : null;
 
   const update = (index: number, changes: Partial<VariantInput>) =>
     onChange(variants.map((variant, position) => (position === index ? { ...variant, ...changes } : variant)));
@@ -55,14 +46,14 @@ export function VariantGrid({ variants, onChange, errors = {} }: Props) {
                   onChange={(event) => update(index, { sku: event.target.value.toUpperCase() })}
                   className={`${cell} type-price`}
                   aria-label={`Article for row ${index + 1}`}
-                  aria-invalid={invalid(index, 'sku')}
+                  {...errorProps(errors, `variants.${index}.sku`)}
                 />
-                {errorFor(index, 'sku')}
+                <FieldError errors={errors} path={`variants.${index}.sku`} />
               </td>
               <td className="py-2 pr-3 type-micro">{variant.metalColor}</td>
               <td className="py-2 pr-3 type-price">
                 {variant.size ?? '—'}
-                {errorFor(index, 'size')}
+                <FieldError errors={errors} path={`variants.${index}.size`} />
               </td>
               <td className="py-2 pr-3">
                 <input
@@ -71,9 +62,9 @@ export function VariantGrid({ variants, onChange, errors = {} }: Props) {
                   onChange={(event) => update(index, { priceUah: numberFromInput(event.target.value) })}
                   className={`${cell} type-price`}
                   aria-label={`Price for ${variant.sku}`}
-                  aria-invalid={invalid(index, 'priceUah')}
+                  {...errorProps(errors, `variants.${index}.priceUah`)}
                 />
-                {errorFor(index, 'priceUah')}
+                <FieldError errors={errors} path={`variants.${index}.priceUah`} />
               </td>
               <td className="py-2 pr-3">
                 <input
@@ -86,9 +77,9 @@ export function VariantGrid({ variants, onChange, errors = {} }: Props) {
                   }
                   className={`${cell} type-price`}
                   aria-label={`Old price for ${variant.sku}`}
-                  aria-invalid={invalid(index, 'compareAtPriceUah')}
+                  {...errorProps(errors, `variants.${index}.compareAtPriceUah`)}
                 />
-                {errorFor(index, 'compareAtPriceUah')}
+                <FieldError errors={errors} path={`variants.${index}.compareAtPriceUah`} />
               </td>
               <td className="py-2">
                 <input
@@ -100,9 +91,9 @@ export function VariantGrid({ variants, onChange, errors = {} }: Props) {
                   }
                   className={`${cell} type-price`}
                   aria-label={`Weight for ${variant.sku}`}
-                  aria-invalid={invalid(index, 'weightGrams')}
+                  {...errorProps(errors, `variants.${index}.weightGrams`)}
                 />
-                {errorFor(index, 'weightGrams')}
+                <FieldError errors={errors} path={`variants.${index}.weightGrams`} />
               </td>
             </tr>
           ))}

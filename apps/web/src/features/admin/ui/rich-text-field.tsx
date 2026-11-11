@@ -24,7 +24,8 @@ import {
   type ElementNode,
   type LexicalEditor,
 } from 'lexical';
-import { lexicalDocSchema, type LexicalDoc } from '@art-mento/shared-types';
+import { lexicalDocSchema, type FieldErrors, type LexicalDoc } from '@art-mento/shared-types';
+import { FieldError, errorProps } from './field-error';
 
 const THEME = {
   paragraph: 'mb-3',
@@ -105,9 +106,11 @@ interface Props {
   label: string;
   value?: LexicalDoc | null;
   onChange: (doc: LexicalDoc | null) => void;
+  errors?: FieldErrors;
+  path?: string;
 }
 
-export function RichTextField({ label, value, onChange }: Props) {
+export function RichTextField({ label, value, onChange, errors = {}, path = '' }: Props) {
   const initialConfig = {
     namespace: label,
     theme: THEME,
@@ -145,6 +148,7 @@ export function RichTextField({ label, value, onChange }: Props) {
               <ContentEditable
                 className="mt-2 min-h-24 outline-none"
                 aria-label={label}
+                {...errorProps(errors, path)}
               />
             }
             ErrorBoundary={LexicalErrorBoundary}
@@ -155,6 +159,7 @@ export function RichTextField({ label, value, onChange }: Props) {
           <OnChangePlugin onChange={handleChange} />
         </LexicalComposer>
       </div>
+      <FieldError errors={errors} path={path} />
     </div>
   );
 }
