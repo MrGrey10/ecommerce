@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
@@ -34,6 +34,9 @@ export function CheckoutForm({ cart, locale }: Props) {
   const place = useCheckout((state) => state.place);
   const fieldIssues = useCheckout((state) => state.fieldIssues);
   const validation = useFieldValidation(placeOrderInputSchema);
+  const { showServerIssues } = validation;
+  const formRef = useRef<HTMLFormElement>(null);
+  const [refusals, setRefusals] = useState(0);
 
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [customerName, setCustomerName] = useState('');
@@ -51,9 +54,15 @@ export function CheckoutForm({ cart, locale }: Props) {
 
   useEffect(() => {
     if (Object.keys(fieldIssues).length > 0) {
-      validation.showServerIssues(fieldIssues);
+      showServerIssues(fieldIssues);
     }
-  }, [fieldIssues, validation]);
+  }, [fieldIssues, showServerIssues]);
+
+  useEffect(() => {
+    if (refusals > 0) {
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }
+  }, [refusals]);
 
   const draft = () => ({
     customerName,
@@ -71,6 +80,8 @@ export function CheckoutForm({ cart, locale }: Props) {
     const parsed = validation.validate(draft());
 
     if (!parsed) {
+      setRefusals((count) => count + 1);
+
       return;
     }
 
@@ -96,7 +107,7 @@ export function CheckoutForm({ cart, locale }: Props) {
 
       {cart.lines.length === 0 ? <p className="mt-6 text-ink-600">{t('checkout.empty')}</p> : null}
 
-      <form noValidate className="mt-6" onSubmit={(event) => void submit(event)}>
+      <form ref={formRef} noValidate className="mt-6" onSubmit={(event) => void submit(event)}>
         <div className="space-y-4">
           <Field
             id="checkout-name"

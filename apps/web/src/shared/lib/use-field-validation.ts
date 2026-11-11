@@ -77,18 +77,22 @@ export function useFieldValidation<T>(schema: ZodType<T>): FieldValidation<T> {
     [attempted, schema],
   );
 
+  const showServerIssues = useCallback((serverIssues: FieldIssues) => {
+    setAttempted(true);
+    setIssues(serverIssues);
+  }, []);
+
+  const reset = useCallback(() => {
+    setAttempted(false);
+    setIssues({});
+  }, []);
+
   return {
     errorFor: messageFor,
     rootError: messageFor(ROOT_FIELD),
     validate,
     blur,
-    showServerIssues: (serverIssues: FieldIssues) => {
-      setAttempted(true);
-      setIssues(serverIssues);
-    },
-    reset: () => {
-      setAttempted(false);
-      setIssues({});
-    },
+    showServerIssues,
+    reset,
   };
 }

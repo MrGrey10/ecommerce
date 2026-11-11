@@ -69,11 +69,7 @@ export const useCheckout = create<CheckoutState>((set) => ({
       set({
         status: 'failed',
         fieldIssues: {},
-        failure: {
-          code: 'SERVICE_UNAVAILABLE',
-          lines: [],
-          actualTotalUah: null,
-        },
+        failure: { code: 'SERVICE_UNAVAILABLE', lines: [], actualTotalUah: null },
       });
 
       return null;

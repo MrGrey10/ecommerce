@@ -40,10 +40,11 @@ const renderForm = (over: Partial<CartView> = {}) =>
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <CheckoutForm cart={{ ...view, ...over }} locale="en" />
-    </NextIntlClientProvider>
+    </NextIntlClientProvider>,
   );
 
-const field = (label: string): HTMLInputElement => screen.getByLabelText(label) as HTMLInputElement;
+const field = (label: string): HTMLInputElement =>
+  screen.getByLabelText(label) as HTMLInputElement;
 
 describe('CheckoutForm', () => {
   beforeEach(() => {
@@ -54,8 +55,8 @@ describe('CheckoutForm', () => {
             order: { orderNumber: 'AM-2026-0001' },
             confirmationToken: 'b1c2d3e4-f5a6-7890-b1c2-d3e4f5a67890',
           }),
-          { status: 201 }
-        )
+          { status: 201 },
+        ),
       )) as unknown as typeof fetch;
   });
 
@@ -83,11 +84,11 @@ describe('CheckoutForm', () => {
       document.getElementById(field(label).getAttribute('aria-describedby') ?? '')?.textContent;
 
     expect(alertOf(messages.checkout.name)).toBe(
-      messages.validation.tooShort.replace('{min}', '2')
+      messages.validation.tooShort.replace('{min}', '2'),
     );
     expect(alertOf(messages.checkout.phone)).toBe(messages.validation.phone);
     expect(alertOf(messages.checkout.address)).toBe(
-      messages.validation.tooShort.replace('{min}', '4')
+      messages.validation.tooShort.replace('{min}', '4'),
     );
   });
 
@@ -110,12 +111,9 @@ describe('CheckoutForm', () => {
 
       return Promise.resolve(
         new Response(
-          JSON.stringify({
-            order: { orderNumber: 'AM-2026-0001' },
-            confirmationToken: 'b1c2',
-          }),
-          { status: 201 }
-        )
+          JSON.stringify({ order: { orderNumber: 'AM-2026-0001' }, confirmationToken: 'b1c2' }),
+          { status: 201 },
+        ),
       );
     }) as unknown as typeof fetch;
 
@@ -175,8 +173,8 @@ describe('CheckoutForm', () => {
               },
             },
           }),
-          { status: 400 }
-        )
+          { status: 400 },
+        ),
       )) as unknown as typeof fetch;
 
     renderForm();
@@ -190,6 +188,55 @@ describe('CheckoutForm', () => {
     expect(await screen.findByText(messages.validation.phone)).toBeDefined();
   });
 
+  it('drops a server complaint once the buyer corrects the field', async () => {
+    global.fetch = (() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'VALIDATION',
+              message: 'invalid',
+              details: {
+                issues: {
+                  customerPhone: {
+                    code: 'invalid_format',
+                    format: 'regex',
+                    message: 'bad phone',
+                    params: {},
+                  },
+                },
+              },
+            },
+          }),
+          { status: 400 },
+        ),
+      )) as unknown as typeof fetch;
+
+    renderForm();
+    const user = userEvent.setup();
+
+    await user.type(field(messages.checkout.name), 'Оксана Левченко');
+    await user.type(field(messages.checkout.phone), '+380671234567');
+    await user.type(field(messages.checkout.address), 'Київ, відділення 1');
+    await user.click(screen.getByRole('button', { name: messages.checkout.place }));
+    await screen.findByText(messages.validation.phone);
+
+    await user.clear(field(messages.checkout.phone));
+    await user.type(field(messages.checkout.phone), '+380671234568');
+    await user.tab();
+
+    expect(screen.queryByText(messages.validation.phone)).toBeNull();
+  });
+
+  it('moves focus to the first invalid field when submit is refused', async () => {
+    renderForm();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: messages.checkout.place }));
+
+    expect(document.activeElement).toBe(field(messages.checkout.name));
+  });
+
   it('sends the total it displayed, so the server can refuse a stale one', async () => {
     const calls: string[] = [];
     global.fetch = ((_url: string, init: RequestInit) => {
@@ -197,12 +244,9 @@ describe('CheckoutForm', () => {
 
       return Promise.resolve(
         new Response(
-          JSON.stringify({
-            order: { orderNumber: 'AM-2026-0001' },
-            confirmationToken: 'b1c2',
-          }),
-          { status: 201 }
-        )
+          JSON.stringify({ order: { orderNumber: 'AM-2026-0001' }, confirmationToken: 'b1c2' }),
+          { status: 201 },
+        ),
       );
     }) as unknown as typeof fetch;
 
@@ -233,8 +277,8 @@ describe('CheckoutForm', () => {
               },
             },
           }),
-          { status: 409 }
-        )
+          { status: 409 },
+        ),
       )) as unknown as typeof fetch;
 
     renderForm();
@@ -250,16 +294,11 @@ describe('CheckoutForm', () => {
   });
 
   it('says so when there is nothing to order', () => {
-    renderForm({
-      lines: [],
-      itemCount: 0,
-      subtotalUah: 0,
-      checkoutReady: false,
-    });
+    renderForm({ lines: [], itemCount: 0, subtotalUah: 0, checkoutReady: false });
 
     expect(screen.getByText(messages.checkout.empty)).toBeDefined();
     expect(
-      screen.getByRole('button', { name: messages.checkout.place }).hasAttribute('disabled')
+      screen.getByRole('button', { name: messages.checkout.place }).hasAttribute('disabled'),
     ).toBe(true);
   });
 });
