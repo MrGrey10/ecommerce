@@ -58,7 +58,7 @@ export function VariantGrid({ variants, onChange, errors = {} }: Props) {
               <td className="py-2 pr-3">
                 <input
                   type="number"
-                  value={variant.priceUah}
+                  value={variant.priceUah ?? ''}
                   onChange={(event) => update(index, { priceUah: numberFromInput(event.target.value) })}
                   className={`${cell} type-price`}
                   aria-label={`Price for ${variant.sku}`}
