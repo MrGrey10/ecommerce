@@ -79,8 +79,15 @@ describe('CheckoutForm', () => {
     await user.click(screen.getByRole('button', { name: messages.checkout.place }));
 
     expect(calls).toEqual([]);
-    expect(screen.getAllByRole('alert').map((node) => node.textContent)).toContain(
-      messages.validation.required
+    const alertOf = (label: string) =>
+      document.getElementById(field(label).getAttribute('aria-describedby') ?? '')?.textContent;
+
+    expect(alertOf(messages.checkout.name)).toBe(
+      messages.validation.tooShort.replace('{min}', '2')
+    );
+    expect(alertOf(messages.checkout.phone)).toBe(messages.validation.phone);
+    expect(alertOf(messages.checkout.address)).toBe(
+      messages.validation.tooShort.replace('{min}', '4')
     );
   });
 
