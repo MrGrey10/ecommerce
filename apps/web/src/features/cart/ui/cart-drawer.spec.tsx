@@ -213,6 +213,12 @@ describe('CartDrawer', () => {
     await userEvent.clear(quantityField());
     await userEvent.type(quantityField(), '99');
     await userEvent.tab();
+
+    expect(
+      screen.getByText(messages.validation.quantityRange.replace('{max}', '10')),
+    ).toBeDefined();
+    expect(quantityField().getAttribute('aria-invalid')).toBe('true');
+
     await userEvent.clear(quantityField());
     await userEvent.type(quantityField(), '3');
     await userEvent.tab();
@@ -221,6 +227,7 @@ describe('CartDrawer', () => {
     expect(
       screen.queryByText(messages.validation.quantityRange.replace('{max}', '10')),
     ).toBeNull();
+    expect(quantityField().getAttribute('aria-invalid')).toBeNull();
   });
 
   it('leaves the quantity alone when the field is left untouched', async () => {
