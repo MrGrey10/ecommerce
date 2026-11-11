@@ -105,6 +105,19 @@ describe('ProductForm', () => {
     expect(screen.queryByTestId('product-unrendered-errors')).toBeNull();
   });
 
+  it('keeps the weight inputs controlled when emptied', async () => {
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    renderForm();
+    const user = userEvent.setup();
+    const weight = screen.getByLabelText(/average weight/i) as HTMLInputElement;
+
+    await user.clear(weight);
+    await user.type(weight, '4');
+
+    expect(warn.mock.calls.flat().join(' ')).not.toMatch(/uncontrolled|controlled/);
+    warn.mockRestore();
+  });
+
   it('flags an emptied engraving price on its own field', async () => {
     renderForm();
     const user = userEvent.setup();

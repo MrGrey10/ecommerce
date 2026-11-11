@@ -279,7 +279,7 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                 <input
                   type="number"
                   step="0.01"
-                  value={draft.averageWeightGrams}
+                  value={draft.averageWeightGrams ?? ''}
                   onChange={(event) => patch({ averageWeightGrams: numberFromInput(event.target.value) })}
                   className={field}
                   {...errorProps(errors, 'averageWeightGrams')}
@@ -293,7 +293,7 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
                 <input
                   type="number"
                   step="0.01"
-                  value={draft.shippingWeightGrams}
+                  value={draft.shippingWeightGrams ?? ''}
                   onChange={(event) => patch({ shippingWeightGrams: numberFromInput(event.target.value) })}
                   className={field}
                   {...errorProps(errors, 'shippingWeightGrams')}
