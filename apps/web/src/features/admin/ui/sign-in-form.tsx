@@ -3,6 +3,22 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+const failureOf = (response: Response): string => {
+  if (response.status === 401) {
+    return 'That password does not match.';
+  }
+
+  if (response.status === 429) {
+    const retryAfter = response.headers.get('retry-after');
+
+    return retryAfter
+      ? `Too many attempts. Try again in ${retryAfter} seconds.`
+      : 'Too many attempts. Try again later.';
+  }
+
+  return 'The editor is not configured.';
+};
+
 export function SignInForm() {
   const router = useRouter();
   const [password, setPassword] = useState('');
@@ -23,7 +39,7 @@ export function SignInForm() {
     setBusy(false);
 
     if (!response.ok) {
-      setError(response.status === 401 ? 'That password does not match.' : 'The editor is not configured.');
+      setError(failureOf(response));
 
       return;
     }
