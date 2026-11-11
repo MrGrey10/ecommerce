@@ -40,11 +40,10 @@ const renderForm = (over: Partial<CartView> = {}) =>
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <CheckoutForm cart={{ ...view, ...over }} locale="en" />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
 
-const field = (label: string): HTMLInputElement =>
-  screen.getByLabelText(label) as HTMLInputElement;
+const field = (label: string): HTMLInputElement => screen.getByLabelText(label) as HTMLInputElement;
 
 describe('CheckoutForm', () => {
   beforeEach(() => {
@@ -55,8 +54,8 @@ describe('CheckoutForm', () => {
             order: { orderNumber: 'AM-2026-0001' },
             confirmationToken: 'b1c2d3e4-f5a6-7890-b1c2-d3e4f5a67890',
           }),
-          { status: 201 },
-        ),
+          { status: 201 }
+        )
       )) as unknown as typeof fetch;
   });
 
@@ -66,14 +65,122 @@ describe('CheckoutForm', () => {
     expect(screen.getByText('₴46,070')).toBeDefined();
   });
 
-  it('refuses to submit without a phone', async () => {
+  it('names the fields the buyer has not filled in, and sends nothing', async () => {
+    const calls: string[] = [];
+    global.fetch = ((_url: string, init: RequestInit) => {
+      calls.push(init.body as string);
+
+      return Promise.resolve(new Response('{}', { status: 201 }));
+    }) as unknown as typeof fetch;
+
     renderForm();
     const user = userEvent.setup();
 
-    await user.type(field(messages.checkout.name), 'Оксана');
     await user.click(screen.getByRole('button', { name: messages.checkout.place }));
 
-    expect(field(messages.checkout.phone).validity.valid).toBe(false);
+    expect(calls).toEqual([]);
+    expect(screen.getAllByRole('alert').map((node) => node.textContent)).toContain(
+      messages.validation.required
+    );
+  });
+
+  it('spells out the phone format when the number is malformed', async () => {
+    renderForm();
+    const user = userEvent.setup();
+
+    await user.type(field(messages.checkout.name), 'Оксана Левченко');
+    await user.type(field(messages.checkout.phone), '0671234567');
+    await user.type(field(messages.checkout.address), 'Київ, відділення 1');
+    await user.click(screen.getByRole('button', { name: messages.checkout.place }));
+
+    expect(screen.getByText(messages.validation.phone)).toBeDefined();
+  });
+
+  it('accepts an order with no email, because email is optional', async () => {
+    const calls: string[] = [];
+    global.fetch = ((_url: string, init: RequestInit) => {
+      calls.push(init.body as string);
+
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            order: { orderNumber: 'AM-2026-0001' },
+            confirmationToken: 'b1c2',
+          }),
+          { status: 201 }
+        )
+      );
+    }) as unknown as typeof fetch;
+
+    renderForm();
+    const user = userEvent.setup();
+
+    await user.type(field(messages.checkout.name), 'Оксана Левченко');
+    await user.type(field(messages.checkout.phone), '+380671234567');
+    await user.type(field(messages.checkout.address), 'Київ, відділення 1');
+    await user.click(screen.getByRole('button', { name: messages.checkout.place }));
+
+    expect(calls).toHaveLength(1);
+    expect(JSON.parse(calls[0]) as { customerEmail?: string }).not.toHaveProperty('customerEmail');
+  });
+
+  it('rejects an email that is present but malformed', async () => {
+    renderForm();
+    const user = userEvent.setup();
+
+    await user.type(field(messages.checkout.name), 'Оксана Левченко');
+    await user.type(field(messages.checkout.phone), '+380671234567');
+    await user.type(field(messages.checkout.email), 'not-an-email');
+    await user.type(field(messages.checkout.address), 'Київ, відділення 1');
+    await user.click(screen.getByRole('button', { name: messages.checkout.place }));
+
+    expect(screen.getByText(messages.validation.email)).toBeDefined();
+  });
+
+  it('clears a field error as soon as the buyer fixes it', async () => {
+    renderForm();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: messages.checkout.place }));
+    await user.type(field(messages.checkout.name), 'Оксана Левченко');
+    await user.tab();
+
+    expect(field(messages.checkout.name).getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('lands a server validation complaint on the field it is about', async () => {
+    global.fetch = (() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'VALIDATION',
+              message: 'invalid',
+              details: {
+                issues: {
+                  customerPhone: {
+                    code: 'invalid_format',
+                    format: 'regex',
+                    message: 'bad phone',
+                    params: {},
+                  },
+                },
+              },
+            },
+          }),
+          { status: 400 }
+        )
+      )) as unknown as typeof fetch;
+
+    renderForm();
+    const user = userEvent.setup();
+
+    await user.type(field(messages.checkout.name), 'Оксана Левченко');
+    await user.type(field(messages.checkout.phone), '+380671234567');
+    await user.type(field(messages.checkout.address), 'Київ, відділення 1');
+    await user.click(screen.getByRole('button', { name: messages.checkout.place }));
+
+    expect(await screen.findByText(messages.validation.phone)).toBeDefined();
   });
 
   it('sends the total it displayed, so the server can refuse a stale one', async () => {
@@ -83,9 +190,12 @@ describe('CheckoutForm', () => {
 
       return Promise.resolve(
         new Response(
-          JSON.stringify({ order: { orderNumber: 'AM-2026-0001' }, confirmationToken: 'b1c2' }),
-          { status: 201 },
-        ),
+          JSON.stringify({
+            order: { orderNumber: 'AM-2026-0001' },
+            confirmationToken: 'b1c2',
+          }),
+          { status: 201 }
+        )
       );
     }) as unknown as typeof fetch;
 
@@ -116,8 +226,8 @@ describe('CheckoutForm', () => {
               },
             },
           }),
-          { status: 409 },
-        ),
+          { status: 409 }
+        )
       )) as unknown as typeof fetch;
 
     renderForm();
@@ -133,11 +243,16 @@ describe('CheckoutForm', () => {
   });
 
   it('says so when there is nothing to order', () => {
-    renderForm({ lines: [], itemCount: 0, subtotalUah: 0, checkoutReady: false });
+    renderForm({
+      lines: [],
+      itemCount: 0,
+      subtotalUah: 0,
+      checkoutReady: false,
+    });
 
     expect(screen.getByText(messages.checkout.empty)).toBeDefined();
     expect(
-      screen.getByRole('button', { name: messages.checkout.place }).hasAttribute('disabled'),
+      screen.getByRole('button', { name: messages.checkout.place }).hasAttribute('disabled')
     ).toBe(true);
   });
 });

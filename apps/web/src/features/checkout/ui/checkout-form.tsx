@@ -1,14 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   DELIVERY_METHODS,
   type CartView,
   type DeliveryMethod,
+  placeOrderInputSchema,
   type Locale,
 } from '@art-mento/shared-types';
+import { Field } from '@/shared/ui/field';
+import { useFieldValidation } from '@/shared/lib/use-field-validation';
 import { useCheckout } from '../model/store';
 import { DeliveryPicker } from './delivery-picker';
 import { OrderSummary } from './order-summary';
@@ -29,6 +32,8 @@ export function CheckoutForm({ cart, locale }: Props) {
   const status = useCheckout((state) => state.status);
   const failure = useCheckout((state) => state.failure);
   const place = useCheckout((state) => state.place);
+  const fieldIssues = useCheckout((state) => state.fieldIssues);
+  const validation = useFieldValidation(placeOrderInputSchema);
 
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [customerName, setCustomerName] = useState('');
@@ -44,18 +49,32 @@ export function CheckoutForm({ cart, locale }: Props) {
       : failure.actualTotalUah - shippingUah;
   const totalUah = subtotalUah + shippingUah;
 
+  useEffect(() => {
+    if (Object.keys(fieldIssues).length > 0) {
+      validation.showServerIssues(fieldIssues);
+    }
+  }, [fieldIssues, validation]);
+
+  const draft = () => ({
+    customerName,
+    customerPhone,
+    customerEmail: customerEmail === '' ? undefined : customerEmail,
+    deliveryMethod,
+    deliveryAddress,
+    expectedTotalUah: totalUah,
+    idempotencyKey,
+  });
+
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const placed = await place({
-      customerName,
-      customerPhone,
-      customerEmail: customerEmail === '' ? undefined : customerEmail,
-      deliveryMethod,
-      deliveryAddress,
-      expectedTotalUah: totalUah,
-      idempotencyKey,
-    });
+    const parsed = validation.validate(draft());
+
+    if (!parsed) {
+      return;
+    }
+
+    const placed = await place(parsed);
 
     if (placed) {
       router.push(`/${locale}/order/${placed.confirmationToken}?pay=1`);
@@ -77,12 +96,13 @@ export function CheckoutForm({ cart, locale }: Props) {
 
       {cart.lines.length === 0 ? <p className="mt-6 text-ink-600">{t('checkout.empty')}</p> : null}
 
-      <form className="mt-6" onSubmit={(event) => void submit(event)}>
+      <form noValidate className="mt-6" onSubmit={(event) => void submit(event)}>
         <div className="space-y-4">
-          <p className="flex flex-col gap-2">
-            <label className="type-micro text-ink-600" htmlFor="checkout-name">
-              {t('checkout.name')}
-            </label>
+          <Field
+            id="checkout-name"
+            label={t('checkout.name')}
+            error={validation.errorFor('customerName')}
+          >
             <input
               id="checkout-name"
               name="customerName"
@@ -91,14 +111,16 @@ export function CheckoutForm({ cart, locale }: Props) {
               maxLength={120}
               value={customerName}
               onChange={(event) => setCustomerName(event.target.value)}
+              onBlur={() => validation.blur('customerName', draft())}
               className="rounded-sm border border-ink-300/40 px-4 py-3 text-sm"
             />
-          </p>
+          </Field>
 
-          <p className="flex flex-col gap-2">
-            <label className="type-micro text-ink-600" htmlFor="checkout-phone">
-              {t('checkout.phone')}
-            </label>
+          <Field
+            id="checkout-phone"
+            label={t('checkout.phone')}
+            error={validation.errorFor('customerPhone')}
+          >
             <input
               id="checkout-phone"
               name="customerPhone"
@@ -107,28 +129,32 @@ export function CheckoutForm({ cart, locale }: Props) {
               pattern="\+380[0-9]{9}"
               value={customerPhone}
               onChange={(event) => setCustomerPhone(event.target.value)}
+              onBlur={() => validation.blur('customerPhone', draft())}
               className="rounded-sm border border-ink-300/40 px-4 py-3 text-sm"
             />
-          </p>
+          </Field>
 
-          <p className="flex flex-col gap-2">
-            <label className="type-micro text-ink-600" htmlFor="checkout-email">
-              {t('checkout.email')}
-            </label>
+          <Field
+            id="checkout-email"
+            label={t('checkout.email')}
+            error={validation.errorFor('customerEmail')}
+          >
             <input
               id="checkout-email"
               name="customerEmail"
               type="email"
               value={customerEmail}
               onChange={(event) => setCustomerEmail(event.target.value)}
+              onBlur={() => validation.blur('customerEmail', draft())}
               className="rounded-sm border border-ink-300/40 px-4 py-3 text-sm"
             />
-          </p>
+          </Field>
 
-          <p className="flex flex-col gap-2">
-            <label className="type-micro text-ink-600" htmlFor="checkout-address">
-              {t('checkout.address')}
-            </label>
+          <Field
+            id="checkout-address"
+            label={t('checkout.address')}
+            error={validation.errorFor('deliveryAddress')}
+          >
             <input
               id="checkout-address"
               name="deliveryAddress"
@@ -137,9 +163,10 @@ export function CheckoutForm({ cart, locale }: Props) {
               maxLength={300}
               value={deliveryAddress}
               onChange={(event) => setDeliveryAddress(event.target.value)}
+              onBlur={() => validation.blur('deliveryAddress', draft())}
               className="rounded-sm border border-ink-300/40 px-4 py-3 text-sm"
             />
-          </p>
+          </Field>
         </div>
 
         <DeliveryPicker value={deliveryMethod} locale={locale} onChange={setDeliveryMethod} />

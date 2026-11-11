@@ -1,7 +1,12 @@
 'use client';
 
 import { create } from 'zustand';
-import type { PlaceOrderInput, PlacedOrder, PriceChangedLine } from '@art-mento/shared-types';
+import type {
+  FieldIssues,
+  PlaceOrderInput,
+  PlacedOrder,
+  PriceChangedLine,
+} from '@art-mento/shared-types';
 
 type CheckoutStatus = 'idle' | 'placing' | 'failed';
 
@@ -14,14 +19,16 @@ interface CheckoutFailure {
 interface CheckoutState {
   status: CheckoutStatus;
   failure: CheckoutFailure | null;
+  fieldIssues: FieldIssues;
   place: (input: PlaceOrderInput) => Promise<PlacedOrder | null>;
 }
 
 export const useCheckout = create<CheckoutState>((set) => ({
   status: 'idle',
   failure: null,
+  fieldIssues: {},
   place: async (input) => {
-    set({ status: 'placing', failure: null });
+    set({ status: 'placing', failure: null, fieldIssues: {} });
 
     try {
       const response = await fetch('/api/orders', {
@@ -33,13 +40,18 @@ export const useCheckout = create<CheckoutState>((set) => ({
       const payload = (await response.json()) as PlacedOrder & {
         error?: {
           code?: string;
-          details?: { lines?: PriceChangedLine[]; actualTotalUah?: number };
+          details?: {
+            lines?: PriceChangedLine[];
+            actualTotalUah?: number;
+            issues?: FieldIssues;
+          };
         };
       };
 
       if (!response.ok) {
         set({
           status: 'failed',
+          fieldIssues: payload.error?.details?.issues ?? {},
           failure: {
             code: payload.error?.code ?? 'INTERNAL',
             lines: payload.error?.details?.lines ?? [],
@@ -50,13 +62,18 @@ export const useCheckout = create<CheckoutState>((set) => ({
         return null;
       }
 
-      set({ status: 'idle', failure: null });
+      set({ status: 'idle', failure: null, fieldIssues: {} });
 
       return payload;
     } catch {
       set({
         status: 'failed',
-        failure: { code: 'SERVICE_UNAVAILABLE', lines: [], actualTotalUah: null },
+        fieldIssues: {},
+        failure: {
+          code: 'SERVICE_UNAVAILABLE',
+          lines: [],
+          actualTotalUah: null,
+        },
       });
 
       return null;
