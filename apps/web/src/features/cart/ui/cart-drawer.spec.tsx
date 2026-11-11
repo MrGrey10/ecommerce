@@ -163,7 +163,7 @@ describe('CartDrawer', () => {
     expect(onSetQuantity.mock.calls).toEqual([['AM-1', 7]]);
   });
 
-  it('commits nothing while the typed quantity is out of range', async () => {
+  it('keeps the refused quantity on screen and says what the limit is', async () => {
     const onSetQuantity = vi.fn();
     renderDrawer(view(), { onSetQuantity });
 
@@ -172,7 +172,55 @@ describe('CartDrawer', () => {
     await userEvent.tab();
 
     expect(onSetQuantity).not.toHaveBeenCalled();
-    expect(quantityField().value).toBe('2');
+    expect(quantityField().value).toBe('99');
+    expect(
+      screen.getByText(messages.validation.quantityRange.replace('{max}', '10')),
+    ).toBeDefined();
+    expect(quantityField().getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('refuses a fractional quantity with the same sentence', async () => {
+    const onSetQuantity = vi.fn();
+    renderDrawer(view(), { onSetQuantity });
+
+    await userEvent.clear(quantityField());
+    await userEvent.type(quantityField(), '1.5');
+    await userEvent.tab();
+
+    expect(onSetQuantity).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(messages.validation.quantityRange.replace('{max}', '10')),
+    ).toBeDefined();
+  });
+
+  it('refuses an emptied quantity rather than treating it as zero', async () => {
+    const onSetQuantity = vi.fn();
+    renderDrawer(view(), { onSetQuantity });
+
+    await userEvent.clear(quantityField());
+    await userEvent.tab();
+
+    expect(onSetQuantity).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(messages.validation.quantityRange.replace('{max}', '10')),
+    ).toBeDefined();
+  });
+
+  it('clears the quantity error once a good number is committed', async () => {
+    const onSetQuantity = vi.fn();
+    renderDrawer(view(), { onSetQuantity });
+
+    await userEvent.clear(quantityField());
+    await userEvent.type(quantityField(), '99');
+    await userEvent.tab();
+    await userEvent.clear(quantityField());
+    await userEvent.type(quantityField(), '3');
+    await userEvent.tab();
+
+    expect(onSetQuantity.mock.calls).toEqual([['AM-1', 3]]);
+    expect(
+      screen.queryByText(messages.validation.quantityRange.replace('{max}', '10')),
+    ).toBeNull();
   });
 
   it('leaves the quantity alone when the field is left untouched', async () => {

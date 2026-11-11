@@ -4,11 +4,20 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { CART_MAX_QUANTITY, type CartLineView } from '@art-mento/shared-types';
+import {
+  CART_MAX_QUANTITY,
+  ROOT_FIELD,
+  cartQuantitySchema,
+  issuesOf,
+  type CartLineView,
+  type FieldIssue,
+} from '@art-mento/shared-types';
 import { cdnUrl } from '@/shared/lib/cdn';
 import { localeOf } from '@/shared/lib/locale';
 import { pickLocalized } from '@/shared/lib/localized';
 import { formatUah } from '@/shared/lib/money';
+import { numberFromInput } from '@/shared/lib/numeric';
+import { messageKeyOf } from '@/shared/lib/validation-message';
 
 const COLOR_KEY = {
   white: 'spec.colorWhite',
@@ -30,10 +39,12 @@ export function CartLine({ line, busy, onSetQuantity, onRemove }: Props) {
   const quantityId = `cart-quantity-${line.sku}`;
   const [draft, setDraft] = useState(String(line.quantity));
   const [pricedQuantity, setPricedQuantity] = useState(line.quantity);
+  const [quantityError, setQuantityError] = useState<string | null>(null);
 
   if (pricedQuantity !== line.quantity) {
     setPricedQuantity(line.quantity);
     setDraft(String(line.quantity));
+    setQuantityError(null);
   }
 
   const stockNote =
@@ -47,16 +58,22 @@ export function CartLine({ line, busy, onSetQuantity, onRemove }: Props) {
     line.availability === 'unavailable' && t('cart.gone'),
   ];
 
-  const commitQuantity = () => {
-    const quantity = Number(draft);
-    const withinRange =
-      Number.isInteger(quantity) && quantity >= 1 && quantity <= CART_MAX_QUANTITY;
+  const refuse = (issue: FieldIssue) => {
+    const { key, params } = messageKeyOf('quantity', issue);
+    setQuantityError(t(key, params));
+  };
 
-    if (!withinRange) {
-      setDraft(String(line.quantity));
+  const commitQuantity = () => {
+    const quantity = numberFromInput(draft);
+    const issue = issuesOf(cartQuantitySchema, quantity)[ROOT_FIELD];
+
+    if (quantity === undefined || issue) {
+      refuse(issue ?? { code: 'invalid_type', message: 'not a number', params: {} });
 
       return;
     }
+
+    setQuantityError(null);
 
     if (quantity !== line.quantity) {
       onSetQuantity(line.sku, quantity);
@@ -116,6 +133,8 @@ export function CartLine({ line, busy, onSetQuantity, onRemove }: Props) {
             max={CART_MAX_QUANTITY}
             value={draft}
             disabled={busy}
+            aria-invalid={quantityError ? 'true' : undefined}
+            aria-describedby={quantityError ? `${quantityId}-error` : undefined}
             onChange={(event) => setDraft(event.target.value)}
             onBlur={commitQuantity}
             onKeyDown={(event) => {
@@ -134,6 +153,11 @@ export function CartLine({ line, busy, onSetQuantity, onRemove }: Props) {
             {t('cart.remove')}
           </button>
         </div>
+        {quantityError ? (
+          <p id={`${quantityId}-error`} role="alert" className="text-sm text-sale">
+            {quantityError}
+          </p>
+        ) : null}
       </div>
     </li>
   );
