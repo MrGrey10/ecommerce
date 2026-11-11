@@ -1,15 +1,17 @@
 'use client';
 
-import type { VariantInput } from '@art-mento/shared-types';
+import type { FieldErrors, VariantInput } from '@art-mento/shared-types';
+import { numberFromInput } from '@/shared/lib/numeric';
 
 interface Props {
   variants: VariantInput[];
   onChange: (variants: VariantInput[]) => void;
+  errors?: FieldErrors;
 }
 
 const cell = 'w-full rounded-sm border border-ink-300 px-2 py-1 text-sm focus:border-ink-900';
 
-export function VariantGrid({ variants, onChange }: Props) {
+export function VariantGrid({ variants, onChange, errors = {} }: Props) {
   if (variants.length === 0) {
     return (
       <p className="text-sm text-ink-600">
@@ -17,6 +19,16 @@ export function VariantGrid({ variants, onChange }: Props) {
       </p>
     );
   }
+
+  const invalid = (index: number, key: keyof VariantInput) =>
+    errors[`variants.${index}.${key}`] ? ('true' as const) : undefined;
+
+  const errorFor = (index: number, key: keyof VariantInput) =>
+    errors[`variants.${index}.${key}`] ? (
+      <span role="alert" className="block text-sm text-sale">
+        {errors[`variants.${index}.${key}`]}
+      </span>
+    ) : null;
 
   const update = (index: number, changes: Partial<VariantInput>) =>
     onChange(variants.map((variant, position) => (position === index ? { ...variant, ...changes } : variant)));
@@ -43,18 +55,25 @@ export function VariantGrid({ variants, onChange }: Props) {
                   onChange={(event) => update(index, { sku: event.target.value.toUpperCase() })}
                   className={`${cell} type-price`}
                   aria-label={`Article for row ${index + 1}`}
+                  aria-invalid={invalid(index, 'sku')}
                 />
+                {errorFor(index, 'sku')}
               </td>
               <td className="py-2 pr-3 type-micro">{variant.metalColor}</td>
-              <td className="py-2 pr-3 type-price">{variant.size ?? '—'}</td>
+              <td className="py-2 pr-3 type-price">
+                {variant.size ?? '—'}
+                {errorFor(index, 'size')}
+              </td>
               <td className="py-2 pr-3">
                 <input
                   type="number"
                   value={variant.priceUah}
-                  onChange={(event) => update(index, { priceUah: Number(event.target.value) })}
+                  onChange={(event) => update(index, { priceUah: numberFromInput(event.target.value) })}
                   className={`${cell} type-price`}
                   aria-label={`Price for ${variant.sku}`}
+                  aria-invalid={invalid(index, 'priceUah')}
                 />
+                {errorFor(index, 'priceUah')}
               </td>
               <td className="py-2 pr-3">
                 <input
@@ -62,12 +81,14 @@ export function VariantGrid({ variants, onChange }: Props) {
                   value={variant.compareAtPriceUah ?? ''}
                   onChange={(event) =>
                     update(index, {
-                      compareAtPriceUah: event.target.value ? Number(event.target.value) : undefined,
+                      compareAtPriceUah: numberFromInput(event.target.value),
                     })
                   }
                   className={`${cell} type-price`}
                   aria-label={`Old price for ${variant.sku}`}
+                  aria-invalid={invalid(index, 'compareAtPriceUah')}
                 />
+                {errorFor(index, 'compareAtPriceUah')}
               </td>
               <td className="py-2">
                 <input
@@ -75,11 +96,13 @@ export function VariantGrid({ variants, onChange }: Props) {
                   step="0.01"
                   value={variant.weightGrams ?? ''}
                   onChange={(event) =>
-                    update(index, { weightGrams: event.target.value ? Number(event.target.value) : undefined })
+                    update(index, { weightGrams: numberFromInput(event.target.value) })
                   }
                   className={`${cell} type-price`}
                   aria-label={`Weight for ${variant.sku}`}
+                  aria-invalid={invalid(index, 'weightGrams')}
                 />
+                {errorFor(index, 'weightGrams')}
               </td>
             </tr>
           ))}

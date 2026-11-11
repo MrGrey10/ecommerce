@@ -3,6 +3,7 @@
 import {
   stoneKindSchema,
   stoneOriginSchema,
+  type FieldErrors,
   type ProductDraftInput,
 } from '@art-mento/shared-types';
 
@@ -12,6 +13,7 @@ type Stone = Stones[number];
 interface Props {
   stones: Stones;
   onChange: (stones: Stones) => void;
+  errors?: FieldErrors;
 }
 
 const KINDS = stoneKindSchema.options;
@@ -26,7 +28,16 @@ const action =
 const numberOrUndefined = (raw: string): number | undefined =>
   raw.trim() === '' ? undefined : Number(raw);
 
-export function StonesField({ stones, onChange }: Props) {
+export function StonesField({ stones, onChange, errors = {} }: Props) {
+  const invalid = (path: string) => (errors[path] ? ('true' as const) : undefined);
+
+  const errorFor = (path: string) =>
+    errors[path] ? (
+      <span role="alert" className="block text-sm text-sale">
+        {errors[path]}
+      </span>
+    ) : null;
+
   const update = (index: number, changes: Partial<Stone>) =>
     onChange(
       stones.map((stone, position) =>
@@ -59,6 +70,7 @@ export function StonesField({ stones, onChange }: Props) {
                   Kind for stone {position}
                   <select
                     className={cell}
+                    aria-invalid={invalid(`stones.${index}.kind`)}
                     value={stone.kind}
                     onChange={(event) =>
                       update(index, { kind: event.target.value as Stone['kind'] })
@@ -70,52 +82,61 @@ export function StonesField({ stones, onChange }: Props) {
                       </option>
                     ))}
                   </select>
+                  {errorFor(`stones.${index}.kind`)}
                 </label>
 
                 <label className={small}>
                   Colour for stone {position}
                   <input
                     className={cell}
+                    aria-invalid={invalid(`stones.${index}.color`)}
                     value={stone.color ?? ''}
                     onChange={(event) =>
                       update(index, { color: event.target.value || undefined })
                     }
                   />
+                  {errorFor(`stones.${index}.color`)}
                 </label>
 
                 <label className={small}>
                   Carat total for stone {position}
                   <input
                     className={cell}
+                    aria-invalid={invalid(`stones.${index}.caratTotal`)}
                     inputMode="decimal"
                     value={stone.caratTotal ?? ''}
                     onChange={(event) =>
                       update(index, { caratTotal: numberOrUndefined(event.target.value) })
                     }
                   />
+                  {errorFor(`stones.${index}.caratTotal`)}
                 </label>
 
                 <label className={small}>
                   Count for stone {position}
                   <input
                     className={cell}
+                    aria-invalid={invalid(`stones.${index}.count`)}
                     inputMode="numeric"
                     value={stone.count ?? ''}
                     onChange={(event) =>
                       update(index, { count: numberOrUndefined(event.target.value) })
                     }
                   />
+                  {errorFor(`stones.${index}.count`)}
                 </label>
 
                 <label className={small}>
                   Cut for stone {position}
                   <input
                     className={cell}
+                    aria-invalid={invalid(`stones.${index}.cut`)}
                     value={stone.cut ?? ''}
                     onChange={(event) =>
                       update(index, { cut: event.target.value || undefined })
                     }
                   />
+                  {errorFor(`stones.${index}.cut`)}
                 </label>
 
                 <label className={small}>
@@ -142,6 +163,7 @@ export function StonesField({ stones, onChange }: Props) {
                   Certificate lab for stone {position}
                   <select
                     className={cell}
+                    aria-invalid={invalid(`stones.${index}.certificate.lab`)}
                     value={stone.certificate?.lab ?? ''}
                     onChange={(event) =>
                       update(index, {
@@ -162,6 +184,7 @@ export function StonesField({ stones, onChange }: Props) {
                       </option>
                     ))}
                   </select>
+                  {errorFor(`stones.${index}.certificate.lab`)}
                 </label>
 
                 {stone.certificate ? (
@@ -169,6 +192,7 @@ export function StonesField({ stones, onChange }: Props) {
                     Certificate number for stone {position}
                     <input
                       className={cell}
+                      aria-invalid={invalid(`stones.${index}.certificate.number`)}
                       value={stone.certificate.number}
                       onChange={(event) =>
                         update(index, {
@@ -179,6 +203,7 @@ export function StonesField({ stones, onChange }: Props) {
                         })
                       }
                     />
+                    {errorFor(`stones.${index}.certificate.number`)}
                   </label>
                 ) : null}
 

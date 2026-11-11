@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import type { ProductDraftInput } from '@art-mento/shared-types';
+import type { FieldErrors, ProductDraftInput } from '@art-mento/shared-types';
 
 type Engraving = ProductDraftInput['engraving'];
 
 interface Props {
   engraving: Engraving;
   onChange: (engraving: Engraving) => void;
+  errors?: FieldErrors;
 }
 
 const MAX_CHARS_CEILING = 60;
@@ -28,7 +29,16 @@ const whole = (raw: string): number => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-export function EngravingField({ engraving, onChange }: Props) {
+export function EngravingField({ engraving, onChange, errors = {} }: Props) {
+  const invalid = (path: string) => (errors[path] ? ('true' as const) : undefined);
+
+  const errorFor = (path: string) =>
+    errors[path] ? (
+      <span role="alert" className="block text-sm text-sale">
+        {errors[path]}
+      </span>
+    ) : null;
+
   const [fontsText, setFontsText] = useState(() =>
     (engraving?.fonts ?? DEFAULTS.fonts).join(', '),
   );
@@ -57,10 +67,12 @@ export function EngravingField({ engraving, onChange }: Props) {
             Maximum characters
             <input
               className={field}
+              aria-invalid={invalid('engraving.maxChars')}
               inputMode="numeric"
               value={engraving.maxChars}
               onChange={(event) => write({ maxChars: whole(event.target.value) })}
             />
+            {errorFor('engraving.maxChars')}
             {overCeiling ? (
               <span className="type-micro text-sale">
                 Engraving fits at most {MAX_CHARS_CEILING} characters.
@@ -72,6 +84,7 @@ export function EngravingField({ engraving, onChange }: Props) {
             Fonts, comma separated
             <input
               className={field}
+              aria-invalid={invalid('engraving.fonts')}
               value={fontsText}
               onChange={(event) => {
                 setFontsText(event.target.value);
@@ -83,16 +96,19 @@ export function EngravingField({ engraving, onChange }: Props) {
                 });
               }}
             />
+            {errorFor('engraving.fonts')}
           </label>
 
           <label className={small}>
             Engraving price, kopiyky
             <input
               className={field}
+              aria-invalid={invalid('engraving.priceUah')}
               inputMode="numeric"
               value={engraving.priceUah}
               onChange={(event) => write({ priceUah: whole(event.target.value) })}
             />
+            {errorFor('engraving.priceUah')}
           </label>
         </>
       ) : null}

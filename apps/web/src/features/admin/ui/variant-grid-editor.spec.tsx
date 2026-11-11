@@ -57,4 +57,29 @@ describe('VariantGrid', () => {
 
     expect(screen.getByLabelText('Article for row 1')).toHaveProperty('value', 'AM-1');
   });
+
+  it('reports an emptied price as no value rather than as NaN', async () => {
+    const onChange = vi.fn();
+    render(<VariantGrid variants={[variant()]} onChange={onChange} errors={{}} />);
+    const user = userEvent.setup();
+
+    await user.clear(screen.getByLabelText('Price for AM-RING-W-16'));
+
+    const variants = onChange.mock.calls.at(-1)?.[0] as VariantInput[];
+
+    expect(variants[0].priceUah).toBeUndefined();
+    expect(Number.isNaN(variants[0].priceUah)).toBe(false);
+  });
+
+  it('shows the error its parent passed for a variant field', () => {
+    render(
+      <VariantGrid
+        variants={[variant()]}
+        onChange={vi.fn()}
+        errors={{ 'variants.0.priceUah': 'Too small: expected number to be >0' }}
+      />,
+    );
+
+    expect(screen.getByRole('alert').textContent).toContain('Too small');
+  });
 });

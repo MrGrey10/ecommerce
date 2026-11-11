@@ -3,11 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import type { LexicalDoc, MetalColor, ProductDraftInput, VariantInput } from '@art-mento/shared-types';
-import { productDraftInputSchema } from '@art-mento/shared-types';
+import { fieldErrorsOf, productDraftInputSchema, ROOT_FIELD } from '@art-mento/shared-types';
 import { publish, restoreRevision, saveProduct } from '@/features/admin/actions';
 import { buildVariantGrid } from '@/features/admin/model/variant-grid';
 import { Autosave, type AutosaveState } from '@/features/admin/model/autosave';
 import type { AdminRevision } from '@/shared/admin/client';
+import { numberFromInput } from '@/shared/lib/numeric';
 import { RichTextField } from './rich-text-field';
 import { MediaPicker } from './media-picker';
 import { VariantGrid } from './variant-grid-editor';
@@ -33,6 +34,7 @@ interface Props {
 const field = 'mt-2 w-full rounded-sm border border-ink-300 px-3 py-2 text-sm focus:border-ink-900';
 const label = 'block';
 const legend = 'type-micro text-ink-600';
+const errorLine = 'mt-1 block text-sm text-sale';
 const AUTOSAVE_DELAY_MS = 1200;
 
 const AUTOSAVE_LABEL: Record<AutosaveState, string> = {
@@ -69,19 +71,33 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
 
   const patch = (changes: Partial<ProductDraftInput>) => setDraft((current) => ({ ...current, ...changes }));
 
-  const issues = useMemo(() => {
+  const errors = useMemo(() => {
     const parsed = productDraftInputSchema.safeParse(draft);
 
-    return parsed.success ? [] : parsed.error.issues.map((issue) => `${issue.path.map(String).join('.')}: ${issue.message}`);
+    return parsed.success ? {} : fieldErrorsOf(parsed.error);
   }, [draft]);
 
+  const errorCount = Object.keys(errors).length;
+
+  const fieldProps = (path: string) => ({
+    'aria-invalid': errors[path] ? ('true' as const) : undefined,
+    'aria-describedby': errors[path] ? `${path}-error` : undefined,
+  });
+
+  const errorFor = (path: string) =>
+    errors[path] ? (
+      <span id={`${path}-error`} role="alert" className={errorLine}>
+        {errors[path]}
+      </span>
+    ) : null;
+
   useEffect(() => {
-    if (!productId || issues.length > 0) {
+    if (!productId || errorCount > 0) {
       return;
     }
 
     autosave.schedule({ status, payload: draft });
-  }, [autosave, draft, issues.length, productId, status]);
+  }, [autosave, draft, errorCount, productId, status]);
 
   useEffect(() => () => autosave.cancel(), [autosave]);
 
@@ -148,31 +164,43 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
       <div className="space-y-10">
         <section className="space-y-4">
           <h2 className="font-display text-2xl">Content</h2>
-          <label className={label}>
-            <span className={legend}>Slug</span>
-            <input
-              value={draft.slug}
-              onChange={(event) => patch({ slug: event.target.value })}
-              className={field}
-            />
-          </label>
+          <div>
+            <label className={label}>
+              <span className={legend}>Slug</span>
+              <input
+                value={draft.slug}
+                onChange={(event) => patch({ slug: event.target.value })}
+                className={field}
+                {...fieldProps('slug')}
+              />
+            </label>
+            {errorFor('slug')}
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className={label}>
-              <span className={legend}>Name uk</span>
-              <input
-                value={draft.name.uk}
-                onChange={(event) => patch({ name: { ...draft.name, uk: event.target.value } })}
-                className={field}
-              />
-            </label>
-            <label className={label}>
-              <span className={legend}>Name en</span>
-              <input
-                value={draft.name.en}
-                onChange={(event) => patch({ name: { ...draft.name, en: event.target.value } })}
-                className={field}
-              />
-            </label>
+            <div>
+              <label className={label}>
+                <span className={legend}>Name uk</span>
+                <input
+                  value={draft.name.uk}
+                  onChange={(event) => patch({ name: { ...draft.name, uk: event.target.value } })}
+                  className={field}
+                  {...fieldProps('name.uk')}
+                />
+              </label>
+              {errorFor('name.uk')}
+            </div>
+            <div>
+              <label className={label}>
+                <span className={legend}>Name en</span>
+                <input
+                  value={draft.name.en}
+                  onChange={(event) => patch({ name: { ...draft.name, en: event.target.value } })}
+                  className={field}
+                  {...fieldProps('name.en')}
+                />
+              </label>
+              {errorFor('name.en')}
+            </div>
           </div>
           <RichTextField
             label="Description uk"
@@ -189,80 +217,104 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
         <section className="space-y-4">
           <h2 className="font-display text-2xl">Specification</h2>
           <div className="grid gap-4 sm:grid-cols-3">
-            <label className={label}>
-              <span className={legend}>Type</span>
-              <select
-                value={draft.type}
-                onChange={(event) => patch({ type: event.target.value as ProductDraftInput['type'] })}
-                className={field}
-              >
-                {TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={label}>
-              <span className={legend}>Metal</span>
-              <select
-                value={draft.metal}
-                onChange={(event) => {
-                  const metal = event.target.value as 'gold' | 'silver';
+            <div>
+              <label className={label}>
+                <span className={legend}>Type</span>
+                <select
+                  value={draft.type}
+                  onChange={(event) => patch({ type: event.target.value as ProductDraftInput['type'] })}
+                  className={field}
+                  {...fieldProps('type')}
+                >
+                  {TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {errorFor('type')}
+            </div>
+            <div>
+              <label className={label}>
+                <span className={legend}>Metal</span>
+                <select
+                  value={draft.metal}
+                  onChange={(event) => {
+                    const metal = event.target.value as 'gold' | 'silver';
 
-                  patch({ metal, fineness: FINENESS[metal][0] });
-                }}
-                className={field}
-              >
-                <option value="gold">gold</option>
-                <option value="silver">silver</option>
-              </select>
-            </label>
-            <label className={label}>
-              <span className={legend}>Fineness</span>
-              <select
-                value={draft.fineness}
-                onChange={(event) => patch({ fineness: event.target.value as ProductDraftInput['fineness'] })}
-                className={field}
-              >
-                {FINENESS[draft.metal].map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={label}>
-              <span className={legend}>Average weight, g</span>
-              <input
-                type="number"
-                step="0.01"
-                value={draft.averageWeightGrams}
-                onChange={(event) => patch({ averageWeightGrams: Number(event.target.value) })}
-                className={field}
-              />
-            </label>
-            <label className={label}>
-              <span className={legend}>Shipping weight, g</span>
-              <input
-                type="number"
-                step="0.01"
-                value={draft.shippingWeightGrams}
-                onChange={(event) => patch({ shippingWeightGrams: Number(event.target.value) })}
-                className={field}
-              />
-            </label>
-            <label className={label}>
-              <span className={legend}>Made to order, days</span>
-              <input
-                type="number"
-                value={draft.madeToOrderDays ?? ''}
-                onChange={(event) =>
-                  patch({ madeToOrderDays: event.target.value ? Number(event.target.value) : undefined })
-                }
-                className={field}
-              />
-            </label>
+                    patch({ metal, fineness: FINENESS[metal][0] });
+                  }}
+                  className={field}
+                  {...fieldProps('metal')}
+                >
+                  <option value="gold">gold</option>
+                  <option value="silver">silver</option>
+                </select>
+              </label>
+              {errorFor('metal')}
+            </div>
+            <div>
+              <label className={label}>
+                <span className={legend}>Fineness</span>
+                <select
+                  value={draft.fineness}
+                  onChange={(event) => patch({ fineness: event.target.value as ProductDraftInput['fineness'] })}
+                  className={field}
+                  {...fieldProps('fineness')}
+                >
+                  {FINENESS[draft.metal].map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {errorFor('fineness')}
+            </div>
+            <div>
+              <label className={label}>
+                <span className={legend}>Average weight, g</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={draft.averageWeightGrams}
+                  onChange={(event) => patch({ averageWeightGrams: numberFromInput(event.target.value) })}
+                  className={field}
+                  {...fieldProps('averageWeightGrams')}
+                />
+              </label>
+              {errorFor('averageWeightGrams')}
+            </div>
+            <div>
+              <label className={label}>
+                <span className={legend}>Shipping weight, g</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={draft.shippingWeightGrams}
+                  onChange={(event) => patch({ shippingWeightGrams: numberFromInput(event.target.value) })}
+                  className={field}
+                  {...fieldProps('shippingWeightGrams')}
+                />
+              </label>
+              {errorFor('shippingWeightGrams')}
+            </div>
+            <div>
+              <label className={label}>
+                <span className={legend}>Made to order, days</span>
+                <input
+                  type="number"
+                  value={draft.madeToOrderDays ?? ''}
+                  onChange={(event) =>
+                    patch({ madeToOrderDays: numberFromInput(event.target.value) })
+                  }
+                  className={field}
+                  {...fieldProps('madeToOrderDays')}
+                />
+              </label>
+              {errorFor('madeToOrderDays')}
+            </div>
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -332,9 +384,11 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
               })}
             </div>
           </fieldset>
+          {errorFor('metalColors')}
           <VariantGrid
             variants={draft.variants}
             onChange={(variants: VariantInput[]) => patch({ variants })}
+            errors={errors}
           />
         </section>
 
@@ -354,10 +408,11 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
             }}
             onChange={(changes) => patch(changes)}
           />
-          <StonesField stones={draft.stones} onChange={(stones) => patch({ stones })} />
+          <StonesField stones={draft.stones} onChange={(stones) => patch({ stones })} errors={errors} />
           <EngravingField
             engraving={draft.engraving}
             onChange={(engraving) => patch({ engraving })}
+            errors={errors}
           />
         </section>
 
@@ -387,7 +442,7 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
             <button
               type="button"
               onClick={goLive}
-              disabled={pending || issues.length > 0}
+              disabled={pending || errorCount > 0}
               className="w-full rounded-sm bg-ink-900 px-4 py-2 text-sm text-paper disabled:opacity-40"
             >
               Publish
@@ -406,14 +461,12 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
           {error ? <p className="mt-3 text-sm text-sale">{error}</p> : null}
         </div>
 
-        {issues.length > 0 ? (
+        {errorCount > 0 ? (
           <div className="rounded-sm border border-sale/40 p-4">
             <p className="type-micro text-sale">Not ready to publish</p>
-            <ul className="mt-2 space-y-1 text-sm text-ink-600">
-              {issues.slice(0, 6).map((issue) => (
-                <li key={issue}>{issue}</li>
-              ))}
-            </ul>
+            <p data-testid="product-root-error" className="mt-2 text-sm text-ink-600">
+              {errors[ROOT_FIELD] ?? `${errorCount} field${errorCount === 1 ? '' : 's'} need fixing`}
+            </p>
           </div>
         ) : null}
 
