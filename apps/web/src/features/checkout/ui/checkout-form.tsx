@@ -55,6 +55,7 @@ export function CheckoutForm({ cart, locale }: Props) {
   useEffect(() => {
     if (Object.keys(fieldIssues).length > 0) {
       showServerIssues(fieldIssues);
+      useCheckout.setState({ fieldIssues: {} });
     }
   }, [fieldIssues, showServerIssues]);
 

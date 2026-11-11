@@ -23,6 +23,13 @@ interface CheckoutState {
   place: (input: PlaceOrderInput) => Promise<PlacedOrder | null>;
 }
 
+const fieldIssuesOf = (issues: { path: string; message: string }[] | undefined): FieldIssues =>
+  Array.isArray(issues)
+    ? Object.fromEntries(
+        issues.map((issue) => [issue.path, { code: 'custom', message: issue.message, params: {} }]),
+      )
+    : {};
+
 export const useCheckout = create<CheckoutState>((set) => ({
   status: 'idle',
   failure: null,
@@ -43,7 +50,7 @@ export const useCheckout = create<CheckoutState>((set) => ({
           details?: {
             lines?: PriceChangedLine[];
             actualTotalUah?: number;
-            issues?: FieldIssues;
+            issues?: { path: string; message: string }[];
           };
         };
       };
@@ -51,7 +58,7 @@ export const useCheckout = create<CheckoutState>((set) => ({
       if (!response.ok) {
         set({
           status: 'failed',
-          fieldIssues: payload.error?.details?.issues ?? {},
+          fieldIssues: fieldIssuesOf(payload.error?.details?.issues),
           failure: {
             code: payload.error?.code ?? 'INTERNAL',
             lines: payload.error?.details?.lines ?? [],

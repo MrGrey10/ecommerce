@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CartView } from '@art-mento/shared-types';
 import messages from '../../../../messages/en.json';
+import { useCheckout } from '../model/store';
 import { CheckoutForm } from './checkout-form';
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
@@ -159,17 +160,10 @@ describe('CheckoutForm', () => {
         new Response(
           JSON.stringify({
             error: {
-              code: 'VALIDATION',
+              code: 'VALIDATION_FAILED',
               message: 'invalid',
               details: {
-                issues: {
-                  customerPhone: {
-                    code: 'invalid_format',
-                    format: 'regex',
-                    message: 'bad phone',
-                    params: {},
-                  },
-                },
+                issues: [{ path: 'customerPhone', message: 'bad phone' }],
               },
             },
           }),
@@ -185,7 +179,34 @@ describe('CheckoutForm', () => {
     await user.type(field(messages.checkout.address), 'Київ, відділення 1');
     await user.click(screen.getByRole('button', { name: messages.checkout.place }));
 
-    expect(await screen.findByText(messages.validation.phone)).toBeDefined();
+    expect(await screen.findByText(messages.validation.invalid)).toBeDefined();
+  });
+
+  it('does not replay a server complaint after the form consumed it', async () => {
+    global.fetch = (() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'VALIDATION_FAILED',
+              message: 'invalid',
+              details: { issues: [{ path: 'customerPhone', message: 'bad phone' }] },
+            },
+          }),
+          { status: 400 },
+        ),
+      )) as unknown as typeof fetch;
+
+    renderForm();
+    const user = userEvent.setup();
+
+    await user.type(field(messages.checkout.name), 'Оксана Левченко');
+    await user.type(field(messages.checkout.phone), '+380671234567');
+    await user.type(field(messages.checkout.address), 'Київ, відділення 1');
+    await user.click(screen.getByRole('button', { name: messages.checkout.place }));
+    await screen.findByText(messages.validation.invalid);
+
+    expect(useCheckout.getState().fieldIssues).toEqual({});
   });
 
   it('drops a server complaint once the buyer corrects the field', async () => {
@@ -194,17 +215,10 @@ describe('CheckoutForm', () => {
         new Response(
           JSON.stringify({
             error: {
-              code: 'VALIDATION',
+              code: 'VALIDATION_FAILED',
               message: 'invalid',
               details: {
-                issues: {
-                  customerPhone: {
-                    code: 'invalid_format',
-                    format: 'regex',
-                    message: 'bad phone',
-                    params: {},
-                  },
-                },
+                issues: [{ path: 'customerPhone', message: 'bad phone' }],
               },
             },
           }),
@@ -219,13 +233,13 @@ describe('CheckoutForm', () => {
     await user.type(field(messages.checkout.phone), '+380671234567');
     await user.type(field(messages.checkout.address), 'Київ, відділення 1');
     await user.click(screen.getByRole('button', { name: messages.checkout.place }));
-    await screen.findByText(messages.validation.phone);
+    await screen.findByText(messages.validation.invalid);
 
     await user.clear(field(messages.checkout.phone));
     await user.type(field(messages.checkout.phone), '+380671234568');
     await user.tab();
 
-    expect(screen.queryByText(messages.validation.phone)).toBeNull();
+    expect(screen.queryByText(messages.validation.invalid)).toBeNull();
   });
 
   it('moves focus to the first invalid field when submit is refused', async () => {
