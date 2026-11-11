@@ -85,6 +85,7 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
       (path) => path !== ROOT_FIELD && !document.getElementById(`${path}-error`),
     );
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setUnrendered((current) => (current.join() === next.join() ? current : next));
   }, [errors]);
 
