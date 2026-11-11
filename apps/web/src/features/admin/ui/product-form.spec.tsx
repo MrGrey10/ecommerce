@@ -89,6 +89,22 @@ describe('ProductForm', () => {
     expect(screen.queryByText(/^slug: /)).toBeNull();
   });
 
+  it('names an error on a path no control renders in the sidebar', () => {
+    renderForm(draft({ aboutCollection: { uk: 'not a doc', en: 'not a doc' } } as unknown as Partial<ProductDraftInput>));
+
+    expect(screen.getByTestId('product-unrendered-errors').textContent).toContain('aboutCollection.uk');
+  });
+
+  it('does not repeat in the sidebar an error already shown at its field', async () => {
+    renderForm();
+    const user = userEvent.setup();
+
+    await user.clear(slugField());
+    await user.type(slugField(), 'Not A Slug');
+
+    expect(screen.queryByTestId('product-unrendered-errors')).toBeNull();
+  });
+
   it('flags an emptied engraving price on its own field', async () => {
     renderForm();
     const user = userEvent.setup();

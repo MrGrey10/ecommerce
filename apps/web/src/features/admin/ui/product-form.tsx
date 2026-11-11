@@ -78,6 +78,15 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
   }, [draft]);
 
   const errorCount = Object.keys(errors).length;
+  const [unrendered, setUnrendered] = useState<string[]>([]);
+
+  useEffect(() => {
+    const next = Object.keys(errors).filter(
+      (path) => path !== ROOT_FIELD && !document.getElementById(`${path}-error`),
+    );
+
+    setUnrendered((current) => (current.join() === next.join() ? current : next));
+  }, [errors]);
 
   useEffect(() => {
     if (!productId || errorCount > 0) {
@@ -460,6 +469,15 @@ export function ProductForm({ productId, initial, status, revisions, previewUrl 
             <p data-testid="product-root-error" className="mt-2 text-sm text-ink-600">
               {errors[ROOT_FIELD] ?? `${errorCount} field${errorCount === 1 ? '' : 's'} need fixing`}
             </p>
+            {unrendered.length > 0 ? (
+              <ul data-testid="product-unrendered-errors" className="mt-2 space-y-1 text-sm text-ink-600">
+                {unrendered.map((path) => (
+                  <li key={path}>
+                    {path}: {errors[path]}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : null}
 

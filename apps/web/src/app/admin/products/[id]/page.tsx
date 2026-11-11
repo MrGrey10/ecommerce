@@ -7,6 +7,7 @@ import {
   adminPreviewToken,
 } from '@/shared/admin/client';
 import { requireAdmin } from '@/shared/admin/require-admin';
+import { stonesToDraft } from '@/features/admin/model/stone-draft';
 import { ProductForm } from '@/features/admin/ui/product-form';
 
 export const dynamic = 'force-dynamic';
@@ -39,7 +40,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       fineness: product.fineness,
       coating: (product.coating ?? undefined) as ProductDraftInput['coating'],
       hasAssayMark: product.hasAssayMark,
-      stones: product.stones as ProductDraftInput['stones'],
+      stones: stonesToDraft(product.stones),
       averageWeightGrams: product.averageWeightGrams,
       dimensionsMm: product.dimensionsMm ?? undefined,
       shippingWeightGrams: product.shippingWeightGrams,
