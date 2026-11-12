@@ -208,6 +208,45 @@ describe('stripe webhook', () => {
     expect(await inboxCount(order.id)).toBe(1);
   });
 
+  it('pays once and records the other payment when two sessions of one order are paid at the same time', async () => {
+    const order = await placeOrder();
+    const held = await stock();
+    const first = session(order);
+    const second = session(order);
+
+    const responses = await Promise.all([
+      post(completed('evt_double_1', first)),
+      post(completed('evt_double_2', second)),
+    ]);
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect(await statusOf(order.id)).toBe('paid');
+    expect(await inboxCount(order.id)).toBe(2);
+    expect(await stock()).toEqual({
+      stock_count: held.stock_count - 1,
+      reserved_count: held.reserved_count - 1,
+    });
+
+    const [paid] = await appDataSource.query<{ payment_reference: string }[]>(
+      'SELECT payment_reference FROM orders."order" WHERE id = $1',
+      [order.id],
+    );
+    const exceptions = await appDataSource.query<
+      { reason: string; reference: string; amount_uah: number }[]
+    >(
+      'SELECT reason, reference, amount_uah FROM orders.payment_exception WHERE order_id = $1',
+      [order.id],
+    );
+    const intents = [first.payment_intent, second.payment_intent];
+
+    expect(exceptions).toHaveLength(1);
+    expect(exceptions[0].reason).toBe('order_not_pending');
+    expect(exceptions[0].amount_uah).toBe(order.totalUah);
+    expect(intents).toContain(paid.payment_reference);
+    expect(intents).toContain(exceptions[0].reference);
+    expect(exceptions[0].reference).not.toBe(paid.payment_reference);
+  });
+
   it('records a short amount as an exception', async () => {
     const order = await placeOrder();
 
