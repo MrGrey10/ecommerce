@@ -190,14 +190,12 @@ describe('content HTTP surface', () => {
             color: 'white',
             caratTotal: 0.25,
             count: 3,
-            order: 0,
           },
           {
             kind: 'sapphire',
             color: 'blue',
             caratTotal: 0.4,
             count: 1,
-            order: 1,
           },
         ],
         variants: [
