@@ -19,3 +19,13 @@ export type StartPaymentInput = z.infer<typeof startPaymentInputSchema>;
 export type PaymentStart =
   | { method: "liqpay"; handoff: PaymentHandoff }
   | { method: "stripe"; url: string };
+
+export interface PaymentExceptionView {
+  provider: string;
+  reference: string;
+  orderNumber: string | null;
+  amountUah: number;
+  currency: string;
+  reason: "order_not_pending" | "amount_mismatch";
+  recordedAt: string;
+}

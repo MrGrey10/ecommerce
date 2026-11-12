@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { PaymentMethod } from '@art-mento/shared-types';
+import { AuthModule } from '../../system/auth/auth.module';
 import { CartModule } from '../cart/cart.module';
 import { CatalogModule } from '../catalog/catalog.module';
+import { AdminPaymentsController } from './api/admin-payments.controller';
 import { LiqPayWebhookController } from './api/liqpay-webhook.controller';
 import { OrdersController } from './api/orders.controller';
 import { StripeWebhookController } from './api/stripe-webhook.controller';
@@ -11,6 +13,7 @@ import { StartPaymentHandler } from './application/commands/start-payment.handle
 import { PlaceOrderHandler } from './application/commands/place-order.handler';
 import { ReleaseExpiredReservationsJob } from './application/jobs/release-expired-reservations.job';
 import { GetOrderByTokenQuery } from './application/queries/get-order-by-token.query';
+import { PaymentExceptionsQuery } from './application/queries/payment-exceptions.query';
 import { PaymentOffer } from './application/queries/payment-offer';
 import { PAYMENT_RAILS } from './domain/ports/payment-rail.port';
 import { ORDER_REPOSITORIES } from './domain/repositories/order.repository';
@@ -24,11 +27,12 @@ import { StripeRail } from './infrastructure/adapters/stripe/stripe.rail';
 import { OrdersPublicApi } from './public-api';
 
 @Module({
-  imports: [CartModule, CatalogModule],
+  imports: [AuthModule, CartModule, CatalogModule],
   controllers: [
     OrdersController,
     LiqPayWebhookController,
     StripeWebhookController,
+    AdminPaymentsController,
   ],
   providers: [
     PlaceOrderHandler,
@@ -36,6 +40,7 @@ import { OrdersPublicApi } from './public-api';
     StartPaymentHandler,
     GetOrderByTokenQuery,
     PaymentOffer,
+    PaymentExceptionsQuery,
     ReleaseExpiredReservationsJob,
     OrdersPublicApi,
     { provide: ORDER_REPOSITORIES, useClass: TypeOrmOrderRepositoryFactory },
