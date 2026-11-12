@@ -1,8 +1,10 @@
+import { restoreStripeEnv } from './stripe-env';
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import Stripe from 'stripe';
 import {
   LIQPAY_CHECKOUT_URL,
   type OrderByToken,
@@ -11,6 +13,7 @@ import {
 } from '@art-mento/shared-types';
 import { AppModule } from '../src/app.module';
 import { DomainErrorFilter } from '../src/system/http/domain-error.filter';
+import { STRIPE_CLIENT } from '../src/contexts/orders/infrastructure/adapters/stripe/stripe-client';
 import { ReleaseExpiredReservationsJob } from '../src/contexts/orders/application/jobs/release-expired-reservations.job';
 import appDataSource from '../src/database/data-source';
 import {
@@ -65,12 +68,30 @@ describe('start payment', () => {
       .post(`/api/orders/by-token/${token}/payment`)
       .send({ method, locale: 'uk' });
 
+  const create = jest.fn();
+  const expire = jest.fn();
+  let sessions = 0;
+
   beforeAll(async () => {
+    create.mockImplementation(() => {
+      sessions += 1;
+      return Promise.resolve({
+        id: `cs_test_${sessions}`,
+        url: `https://checkout.stripe.test/${sessions}`,
+      });
+    });
+    expire.mockResolvedValue({});
     await appDataSource.initialize();
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication();
+    })
+      .overrideProvider(STRIPE_CLIENT)
+      .useValue({
+        checkout: { sessions: { create, expire } },
+        webhooks: Stripe.webhooks,
+      })
+      .compile();
+    app = moduleRef.createNestApplication({ rawBody: true });
     app.setGlobalPrefix('api');
     app.useGlobalFilters(new DomainErrorFilter());
     await app.init();
@@ -93,9 +114,15 @@ describe('start payment', () => {
     await fixtures.teardown();
     await app.close();
     await appDataSource.destroy();
+    restoreStripeEnv();
   });
 
-  it('offers liqpay on a fresh pending order', async () => {
+  beforeEach(() => {
+    create.mockClear();
+    expire.mockClear();
+  });
+
+  it('offers both rails on a fresh pending order', async () => {
     const placed = await placeOrder();
 
     const read = (
@@ -104,7 +131,7 @@ describe('start payment', () => {
         .expect(200)
     ).body as OrderByToken;
 
-    expect(read.methods).toEqual(['liqpay']);
+    expect(read.methods).toEqual(['liqpay', 'stripe']);
   });
 
   it('starts liqpay without moving the hold', async () => {
@@ -123,16 +150,64 @@ describe('start payment', () => {
     expect(await reservedUntil(placed.confirmationToken)).toBe(before);
   });
 
-  it('refuses a method that is not enabled', async () => {
+  it('starts stripe and extends the hold to thirty minutes', async () => {
     const placed = await placeOrder();
+    const before = Date.now();
 
     const response = await start(placed.confirmationToken, 'stripe').expect(
-      409,
+      200,
     );
 
-    expect((response.body as { error: { code: string } }).error.code).toBe(
-      'CONFLICT',
+    const body = response.body as PaymentStart;
+    expect(body.method).toBe('stripe');
+    expect(body.method === 'stripe' && body.url).toMatch(
+      /^https:\/\/checkout\.stripe\.test\//,
     );
+    const until = new Date(
+      await reservedUntil(placed.confirmationToken),
+    ).getTime();
+    expect(Math.abs(until - (before + 30 * 60_000))).toBeLessThan(60_000);
+  });
+
+  it('expires the first stripe session when stripe is started again', async () => {
+    const placed = await placeOrder();
+
+    await start(placed.confirmationToken, 'stripe').expect(200);
+    const first = (create.mock.results[0] as { value: Promise<{ id: string }> })
+      .value;
+    await start(placed.confirmationToken, 'stripe').expect(200);
+
+    expect(expire).toHaveBeenCalledTimes(1);
+    expect(expire).toHaveBeenCalledWith((await first).id);
+  });
+
+  it('expires the open stripe session when liqpay is started after it', async () => {
+    const placed = await placeOrder();
+
+    await start(placed.confirmationToken, 'stripe').expect(200);
+    const first = (create.mock.results[0] as { value: Promise<{ id: string }> })
+      .value;
+    await start(placed.confirmationToken, 'liqpay').expect(200);
+
+    expect(expire).toHaveBeenCalledWith((await first).id);
+  });
+
+  it('does not offer stripe and refuses it once the order is 31 minutes old', async () => {
+    const placed = await placeOrder();
+    await appDataSource.query(
+      `UPDATE orders."order" SET placed_at = now() - interval '31 minutes'
+       WHERE confirmation_token = $1`,
+      [placed.confirmationToken],
+    );
+
+    const read = (
+      await http()
+        .get(`/api/orders/by-token/${placed.confirmationToken}`)
+        .expect(200)
+    ).body as OrderByToken;
+
+    expect(read.methods).not.toContain('stripe');
+    await start(placed.confirmationToken, 'stripe').expect(409);
   });
 
   it('offers nothing once the order is cancelled', async () => {

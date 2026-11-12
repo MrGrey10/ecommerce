@@ -4,7 +4,11 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { InventoryPublicApi } from '../../../inventory/public-api';
 import { OutboxService } from '../../../../system/outbox/outbox.service';
 import { OrderNotFoundError } from '../../domain/errors/order-not-found.error';
-import type { VerifiedPayment } from '../../domain/ports/payment-rail.port';
+import {
+  PAYMENT_RAILS,
+  type PaymentRail,
+  type VerifiedPayment,
+} from '../../domain/ports/payment-rail.port';
 import {
   ORDER_REPOSITORIES,
   type OrderRepositoryFactory,
@@ -22,13 +26,14 @@ export class SettlePaymentHandler {
     @InjectDataSource() private readonly dataSource: DataSource,
     @Inject(ORDER_REPOSITORIES)
     private readonly repositories: OrderRepositoryFactory<EntityManager>,
+    @Inject(PAYMENT_RAILS) private readonly rails: PaymentRail[],
   ) {}
 
   async execute(
     provider: string,
     payment: VerifiedPayment,
   ): Promise<SettleOutcome> {
-    return this.dataSource.transaction(async (manager) => {
+    const outcome = await this.dataSource.transaction(async (manager) => {
       const repository = this.repositories.forScope(manager);
       const order = await repository.findById(payment.orderId);
 
@@ -105,5 +110,25 @@ export class SettlePaymentHandler {
 
       return 'paid';
     });
+
+    if (outcome === 'paid') {
+      await this.releaseRails(payment.orderId);
+    }
+
+    return outcome;
+  }
+
+  private async releaseRails(orderId: string): Promise<void> {
+    const results = await Promise.allSettled(
+      this.rails.map((rail) => rail.release(orderId)),
+    );
+
+    for (const result of results) {
+      if (result.status === 'rejected') {
+        this.logger.error(
+          `could not release a payment rail for ${orderId}: ${String(result.reason)}`,
+        );
+      }
+    }
   }
 }

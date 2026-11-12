@@ -121,7 +121,7 @@ describe('liqpay webhook', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication({ rawBody: true });
     app.setGlobalPrefix('api');
     app.useGlobalFilters(new DomainErrorFilter());
     await app.init();

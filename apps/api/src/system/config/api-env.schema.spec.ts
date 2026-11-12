@@ -121,8 +121,12 @@ describe('apiEnvSchema', () => {
 
   it('parses a comma list of rails', () => {
     expect(
-      parseApiEnv({ ...validEnv, PAYMENT_METHODS: 'liqpay,stripe' })
-        .PAYMENT_METHODS,
+      parseApiEnv({
+        ...validEnv,
+        PAYMENT_METHODS: 'liqpay,stripe',
+        STRIPE_SECRET_KEY: 'sk_test_abc',
+        STRIPE_WEBHOOK_SECRET: 'whsec_abc',
+      }).PAYMENT_METHODS,
     ).toEqual(['liqpay', 'stripe']);
   });
 
@@ -130,5 +134,22 @@ describe('apiEnvSchema', () => {
     expect(() =>
       parseApiEnv({ ...validEnv, PAYMENT_METHODS: 'liqpay,paypal' }),
     ).toThrow(/PAYMENT_METHODS/);
+  });
+
+  it('requires stripe keys when stripe is an enabled payment method', () => {
+    expect(() =>
+      parseApiEnv({ ...validEnv, PAYMENT_METHODS: 'liqpay,stripe' }),
+    ).toThrow(/STRIPE_SECRET_KEY/);
+  });
+
+  it('rejects a live stripe secret key', () => {
+    expect(() =>
+      parseApiEnv({
+        ...validEnv,
+        PAYMENT_METHODS: 'liqpay,stripe',
+        STRIPE_SECRET_KEY: 'sk_live_abc',
+        STRIPE_WEBHOOK_SECRET: 'whsec_abc',
+      }),
+    ).toThrow(/STRIPE_SECRET_KEY/);
   });
 });

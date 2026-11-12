@@ -5,6 +5,7 @@ import { CartModule } from '../cart/cart.module';
 import { CatalogModule } from '../catalog/catalog.module';
 import { LiqPayWebhookController } from './api/liqpay-webhook.controller';
 import { OrdersController } from './api/orders.controller';
+import { StripeWebhookController } from './api/stripe-webhook.controller';
 import { SettlePaymentHandler } from './application/commands/settle-payment.handler';
 import { StartPaymentHandler } from './application/commands/start-payment.handler';
 import { PlaceOrderHandler } from './application/commands/place-order.handler';
@@ -15,11 +16,20 @@ import { PAYMENT_RAILS } from './domain/ports/payment-rail.port';
 import { ORDER_REPOSITORIES } from './domain/repositories/order.repository';
 import { TypeOrmOrderRepositoryFactory } from './infrastructure/db/order.repository';
 import { LiqPayRail } from './infrastructure/adapters/liqpay/liqpay.gateway';
+import {
+  STRIPE_CLIENT,
+  createStripeClient,
+} from './infrastructure/adapters/stripe/stripe-client';
+import { StripeRail } from './infrastructure/adapters/stripe/stripe.rail';
 import { OrdersPublicApi } from './public-api';
 
 @Module({
   imports: [CartModule, CatalogModule],
-  controllers: [OrdersController, LiqPayWebhookController],
+  controllers: [
+    OrdersController,
+    LiqPayWebhookController,
+    StripeWebhookController,
+  ],
   providers: [
     PlaceOrderHandler,
     SettlePaymentHandler,
@@ -30,13 +40,24 @@ import { OrdersPublicApi } from './public-api';
     OrdersPublicApi,
     { provide: ORDER_REPOSITORIES, useClass: TypeOrmOrderRepositoryFactory },
     LiqPayRail,
+    StripeRail,
+    {
+      provide: STRIPE_CLIENT,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        createStripeClient(config.get<string>('STRIPE_SECRET_KEY')),
+    },
     {
       provide: PAYMENT_RAILS,
-      inject: [ConfigService, LiqPayRail],
-      useFactory: (config: ConfigService, liqpay: LiqPayRail) => {
+      inject: [ConfigService, LiqPayRail, StripeRail],
+      useFactory: (
+        config: ConfigService,
+        liqpay: LiqPayRail,
+        stripe: StripeRail,
+      ) => {
         const enabled = config.getOrThrow<PaymentMethod[]>('PAYMENT_METHODS');
 
-        return [liqpay].filter((rail) => enabled.includes(rail.method));
+        return [liqpay, stripe].filter((rail) => enabled.includes(rail.method));
       },
     },
   ],
