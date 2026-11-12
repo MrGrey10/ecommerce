@@ -12,7 +12,7 @@ import { StartPaymentHandler } from './start-payment.handler';
 
 const placedAt = new Date('2026-08-23T10:00:00.000Z');
 
-const place = () =>
+const place = (reservedUntil = new Date('2026-08-23T10:15:00.000Z')) =>
   Order.place({
     orderNumber: 'AM-2026-0001',
     channel: 'checkout',
@@ -29,12 +29,12 @@ const place = () =>
     deliveryAddress: 'Київ, відділення 123',
     customerName: 'Оксана Левченко',
     customerPhone: '+380671234567',
-    reservedUntil: new Date('2026-08-23T10:15:00.000Z'),
+    reservedUntil,
     placedAt,
     idempotencyKey: '3f1a6c1e-6f9a-4a1e-9a0a-2b8f9c7d1e21',
   });
 
-const setup = () => {
+const setup = (locked?: Order) => {
   const order = place();
   const calls: string[] = [];
   const saved: Date[] = [];
@@ -61,7 +61,7 @@ const setup = () => {
   };
   const rails = [liqpay, stripe];
   const repository = {
-    findById: () => Promise.resolve(order),
+    findById: () => Promise.resolve(locked ?? order),
     save: (saving: Order) => {
       saved.push(saving.toProps().reservedUntil);
       return Promise.resolve();
@@ -144,5 +144,34 @@ describe('StartPaymentHandler', () => {
     expect(order.toProps().reservedUntil.toISOString()).toBe(
       '2026-08-23T10:15:00.000Z',
     );
+  });
+
+  it('refuses to revive a hold that expired after the offer was read', async () => {
+    const lapsed = place(new Date('2026-08-23T10:05:00.000Z'));
+    const { handler, saved } = setup(lapsed);
+
+    await expect(
+      handler.execute(
+        'token',
+        { method: 'stripe', locale: 'uk' },
+        new Date('2026-08-23T10:10:00.000Z'),
+      ),
+    ).rejects.toThrow('not available');
+    expect(saved).toEqual([]);
+  });
+
+  it('refuses to start a payment on an order that is no longer pending', async () => {
+    const cancelled = place();
+    cancelled.cancel('reservation expired', 'sweep');
+    const { handler, saved } = setup(cancelled);
+
+    await expect(
+      handler.execute(
+        'token',
+        { method: 'stripe', locale: 'uk' },
+        new Date('2026-08-23T10:10:00.000Z'),
+      ),
+    ).rejects.toThrow('not available');
+    expect(saved).toEqual([]);
   });
 });

@@ -32,9 +32,10 @@ export class ReleaseExpiredReservationsJob {
   }
 
   async run(): Promise<number> {
+    const now = new Date();
     const expired = await this.repositories
       .forScope(this.dataSource.manager)
-      .findExpired(new Date(), BATCH);
+      .findExpired(now, BATCH);
 
     let cancelled = 0;
 
@@ -43,7 +44,16 @@ export class ReleaseExpiredReservationsJob {
         const repository = this.repositories.forScope(manager);
         const order = await repository.findById(id);
 
-        if (!order || order.toProps().status !== 'pending') {
+        if (!order) {
+          return;
+        }
+
+        const props = order.toProps();
+
+        if (
+          props.status !== 'pending' ||
+          props.reservedUntil.getTime() > now.getTime()
+        ) {
           return;
         }
 

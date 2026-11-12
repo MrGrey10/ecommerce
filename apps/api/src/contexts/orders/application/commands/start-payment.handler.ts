@@ -53,6 +53,15 @@ export class StartPaymentHandler {
         throw new OrderNotFoundError(token);
       }
 
+      const locked = order.toProps();
+
+      if (
+        locked.status !== 'pending' ||
+        locked.reservedUntil.getTime() <= now.getTime()
+      ) {
+        throw new PaymentMethodUnavailableError(input.method);
+      }
+
       if (rail.holdMinutes === 0) {
         return order.toProps().reservedUntil;
       }

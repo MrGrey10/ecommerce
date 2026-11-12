@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModule } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import type { Server } from 'node:http';
 import request from 'supertest';
@@ -7,6 +7,12 @@ import type { OrderByToken, PlacedOrder } from '@art-mento/shared-types';
 import { AppModule } from '../src/app.module';
 import { DomainErrorFilter } from '../src/system/http/domain-error.filter';
 import { ReleaseExpiredReservationsJob } from '../src/contexts/orders/application/jobs/release-expired-reservations.job';
+import type { EntityManager } from 'typeorm';
+import {
+  ORDER_REPOSITORIES,
+  type OrderRepository,
+  type OrderRepositoryFactory,
+} from '../src/contexts/orders/domain/repositories/order.repository';
 import appDataSource from '../src/database/data-source';
 import {
   createContentFixtures,
@@ -15,6 +21,7 @@ import {
 
 describe('reservation sweep', () => {
   let app: INestApplication;
+  let moduleRef: TestingModule;
   let job: ReleaseExpiredReservationsJob;
   let fixtures: ContentFixtures;
   let sku: string;
@@ -57,7 +64,7 @@ describe('reservation sweep', () => {
 
   beforeAll(async () => {
     await appDataSource.initialize();
-    const moduleRef = await Test.createTestingModule({
+    moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
     app = moduleRef.createNestApplication();
@@ -129,6 +136,31 @@ describe('reservation sweep', () => {
     );
 
     expect(rows[0]).toEqual({ actor: 'sweep', reason: 'reservation expired' });
+  });
+
+  it('leaves an order alone when its hold was extended after it was selected', async () => {
+    const placed = await placeOrder();
+    const before = await reservedCount();
+    const rows = await appDataSource.query<{ id: string }[]>(
+      'SELECT id FROM orders."order" WHERE order_number = $1',
+      [placed.order.orderNumber],
+    );
+    const factory =
+      moduleRef.get<OrderRepositoryFactory<EntityManager>>(ORDER_REPOSITORIES);
+    const real = factory.forScope.bind(factory);
+    jest.spyOn(factory, 'forScope').mockImplementationOnce((scope) =>
+      Object.assign(Object.create(real(scope)) as OrderRepository, {
+        findExpired: () => Promise.resolve([rows[0].id]),
+      }),
+    );
+
+    expect(await job.run()).toBe(0);
+
+    expect(await reservedCount()).toBe(before);
+    const found = await http()
+      .get(`/api/orders/by-token/${placed.confirmationToken}`)
+      .expect(200);
+    expect((found.body as OrderByToken).order.status).toBe('pending');
   });
 
   it('is safe to run when nothing has expired', async () => {
