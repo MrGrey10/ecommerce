@@ -71,9 +71,9 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 
 | Context | Kind | Owns |
 |---|---|---|
-| `orders` | **core** | order aggregate, status flow, order number, guest lookup, payment confirmation. Placement, the reservation hold, the per-transition audit trail and the LiqPay webhook that pays an order are built; Stripe and NOWPayments are the next slice |
+| `orders` | **core** | order aggregate, status flow, order number, guest lookup, payment confirmation. Placement, the reservation hold, the per-transition audit trail, payment method choice, the LiqPay and Stripe rails behind one `PaymentRail` port, the shared `SettlePaymentHandler` and the `payment_exception` record are built; crypto is planned |
 | `inventory` | **core** | stock per sku, reservations, release job |
-| `payments` | integration | Stripe, NOWPayments adapters, cash on delivery. Still unbuilt; LiqPay shipped inside `orders` instead |
+| `payments` | integration | crypto (self-custody on Base Sepolia and Sui testnet), cash on delivery. Still unbuilt; LiqPay and Stripe shipped inside `orders` instead |
 | `shipping` | integration | Nova Poshta, Укрпошта, EasyPost adapters, quote cache |
 | `content` | supporting | product documents, variants, collections, media assets, revisions, publish. Facet landings, guides and redirects are planned |
 | `catalog` | supporting | storefront read model over content plus stock: price checks, availability, filter facets |
@@ -149,10 +149,10 @@ Every move appends an `OrderEvent` row: actor, time, from, to, reason. Operators
 
 ## Webhooks: order first, then inbox
 
-1. Verify the signature before parsing: LiqPay SHA1 today, Stripe `constructEvent` and NOWPayments HMAC once those rails are built.
+1. Verify the signature before parsing: LiqPay SHA1, Stripe `constructEvent` over the raw body with `STRIPE_WEBHOOK_SECRET`. Crypto will confirm from chain data instead of a signature once that rail is built.
 2. Load the order aggregate. `OrderRepository.findById` takes a pessimistic write lock to do this, the same lock the reservation sweep takes. The order is loaded before the inbox row is written because `processed_event.order_id` is a foreign key into it and needs a row to point at.
 3. Insert the provider and event id into `orders.processed_event`, keyed `payment_id:status` rather than `payment_id` alone, so LiqPay reusing one payment id across a `success` and a later `reversed` does not swallow the reversal as a repeat. A unique index makes a genuine repeat a no-op that returns `200`, before anything pays. A `wait_accept` status is recorded here but does not pay the order — LiqPay is still holding funds for a shop it has not finished verifying — so LiqPay's normal two-stage notification for one payment, `wait_accept` then `success`, reaches `order.pay` only once, from the `success` callback.
-4. Call `order.pay(...)`, save, write outbox rows. One transaction with the load and the inbox insert above. The outbox worker would send the email and notify the operator after commit, once that consumer exists. Today `OutboxPublisher.drain` only serves `content.published`, so an `order.paid` row is written and waits.
+4. Check the order can take the payment. If it is not `pending`, or the amount or currency differs from the order total, write a row to `orders.payment_exception` instead, keep the transaction, and answer `200`; nothing answers `409`. Otherwise call `order.pay(...)`, save, write outbox rows. One transaction with the load and the inbox insert above. The outbox worker would send the email and notify the operator after commit, once that consumer exists. Today `OutboxPublisher.drain` only serves `content.published`, so an `order.paid` row is written and waits.
 
 The redirect back from a provider is only a hint. The webhook is the truth.
 
@@ -182,7 +182,10 @@ Every route below is served under the global `api` prefix, so `GET /catalog/avai
 | `POST /orders/one-click` | phone-only order. Planned, not built | product page |
 | `GET /orders/track` | guest lookup by number and phone. Planned, not built | `/order/track` |
 | `POST /quotes/custom` | custom and corporate requests | `/custom-order` |
-| `POST /webhooks/liqpay` | payment truth. Stripe and NOWPayments are planned | providers |
+| `POST /orders/by-token/:token/payment` | choose a method on a pending order. Extends the hold up to one hour after placement, expires an open Stripe session when the method changes, and answers a LiqPay handoff or a Stripe Checkout `url` | order page |
+| `POST /webhooks/liqpay` | payment truth, signature checked | LiqPay |
+| `POST /webhooks/stripe` | payment truth, raw body and `stripe-signature` verified; `checkout.session.completed` pays. Crypto is planned | Stripe |
+| `GET /admin/payments/exceptions` | verified payments that could not pay their order, for an operator | `/admin/payments` |
 | `GET /content/products`, `GET /content/products/:slug` | published documents for SSG | Next.js build and ISR |
 | `GET /content/facet-landings`, `GET /content/redirects` | static path and redirect lists. Planned, not built | `generateStaticParams`, `next.config.ts` |
 | `GET /content/preview/products/:id` | one draft revision, signed token | Next.js draft mode |
