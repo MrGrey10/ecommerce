@@ -116,4 +116,25 @@ describe('PaymentPicker', () => {
       release(new Response(JSON.stringify({ error: {} }), { status: 409 }));
     });
   });
+
+  it('enables the buttons again when the page is restored from the back-forward cache', async () => {
+    vi.stubGlobal('location', { assign: vi.fn() });
+    global.fetch = vi.fn(() => answer(stripe)) as never;
+    renderPicker();
+    const button = screen.getByRole('button', {
+      name: messages.checkout.method.stripe,
+    }) as HTMLButtonElement;
+
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(button.disabled).toBe(true);
+
+    await act(async () => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+
+    expect(button.disabled).toBe(false);
+    vi.unstubAllGlobals();
+  });
 });

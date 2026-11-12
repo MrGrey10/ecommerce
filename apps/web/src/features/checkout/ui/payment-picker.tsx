@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Locale, PaymentMethod, PaymentStart } from '@art-mento/shared-types';
 import { LiqPayHandoff } from './liqpay-handoff';
@@ -16,6 +16,19 @@ export function PaymentPicker({ token, methods, locale }: Props) {
   const [busy, setBusy] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [handoff, setHandoff] = useState<Extract<PaymentStart, { method: 'liqpay' }> | null>(null);
+
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setBusy(false);
+        setHandoff(null);
+      }
+    };
+
+    window.addEventListener('pageshow', restore);
+
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
 
   const start = async (method: PaymentMethod) => {
     if (busy) {
