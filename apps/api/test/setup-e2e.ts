@@ -12,3 +12,4 @@ if (!target) {
 }
 
 process.env.DATABASE_URL = target;
+process.env.PAYMENT_METHODS = 'liqpay';
