@@ -24,7 +24,7 @@ Each document answers three questions: **what we pick**, **why we pick it**, **w
 | Catalog | 6 product types, filters (metal, проба, color, stone, size, collection, price, tags), chosen filter pages | 360° video, reviews, AI similar search |
 | Personalization | engraving with live preview, made-to-order days, custom order form | — |
 | Buying | cart and checkout, guest orders, **one-click buy**, gift wrap, gift cards | gift hint, installments, pickup today, loyalty club, repair status |
-| Payments | Stripe, LiqPay, NOWPayments, cash on delivery inside Ukraine | розтермінування |
+| Payments | Stripe, LiqPay, self-custody crypto on Base Sepolia and Sui testnet (planned), cash on delivery inside Ukraine | розтермінування |
 | Shipping | Nova Poshta, Укрпошта, EasyPost for other countries (prepaid only) | boutique pickup |
 | Locales | `uk`, `en` | — |
 | Offline | boutique pages and appointments behind `NEXT_PUBLIC_HAS_BOUTIQUE` | stock per store |

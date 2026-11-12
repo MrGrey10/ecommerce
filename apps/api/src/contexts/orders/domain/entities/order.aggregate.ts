@@ -1,4 +1,8 @@
-import type { DeliveryMethod, OrderStatus } from '@art-mento/shared-types';
+import {
+  ORDER_HOLD_CAP_MINUTES,
+  type DeliveryMethod,
+  type OrderStatus,
+} from '@art-mento/shared-types';
 import { AggregateRoot } from '../../../../system/ddd/aggregate-root';
 import { newUuid } from '../../../../system/ddd/uuid';
 import { OrderPlacedEvent } from '../events/order-placed.event';
@@ -135,6 +139,28 @@ export class Order extends AggregateRoot {
 
   cancel(reason: string, actor: string): void {
     this.moveTo('cancelled', actor, reason);
+  }
+
+  holdCap(): Date {
+    return new Date(
+      this.props.placedAt.getTime() + ORDER_HOLD_CAP_MINUTES * 60_000,
+    );
+  }
+
+  extendHold(until: Date): Date {
+    if (this.props.status !== 'pending') {
+      throw new InvalidTransitionError(this.props.status, 'pending');
+    }
+
+    const reservedUntil = new Date(
+      Math.min(
+        Math.max(this.props.reservedUntil.getTime(), until.getTime()),
+        this.holdCap().getTime(),
+      ),
+    );
+    this.props = { ...this.props, reservedUntil };
+
+    return reservedUntil;
   }
 
   toProps(): OrderProps {

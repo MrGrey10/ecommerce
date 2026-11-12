@@ -13,12 +13,16 @@ import type { Response } from 'express';
 import {
   cartSessionIdSchema,
   placeOrderInputSchema,
+  startPaymentInputSchema,
   type OrderByToken,
   type PlaceOrderInput,
+  type PaymentStart,
   type PlacedOrder,
+  type StartPaymentInput,
 } from '@art-mento/shared-types';
 import { ZodBodyPipe } from '../../../system/http/zod-body.pipe';
 import { OrderNotFoundError } from '../domain/errors/order-not-found.error';
+import { StartPaymentHandler } from '../application/commands/start-payment.handler';
 import { PlaceOrderHandler } from '../application/commands/place-order.handler';
 import { GetOrderByTokenQuery } from '../application/queries/get-order-by-token.query';
 import { PaymentOffer } from '../application/queries/payment-offer';
@@ -30,6 +34,7 @@ export class OrdersController {
     private readonly place: PlaceOrderHandler,
     private readonly byToken: GetOrderByTokenQuery,
     private readonly offer: PaymentOffer,
+    private readonly startPayment: StartPaymentHandler,
     private readonly orders: OrdersPublicApi,
   ) {}
 
@@ -72,6 +77,15 @@ export class OrdersController {
       throw new OrderNotFoundError(token);
     }
 
-    return { order: read.view, payment: this.offer.for(read) };
+    return { order: read.view, methods: this.offer.methods(read) };
+  }
+
+  @Post('by-token/:token/payment')
+  @HttpCode(200)
+  startPaymentFor(
+    @Param('token') token: string,
+    @Body(new ZodBodyPipe(startPaymentInputSchema)) input: StartPaymentInput,
+  ): Promise<PaymentStart> {
+    return this.startPayment.execute(token, input);
   }
 }

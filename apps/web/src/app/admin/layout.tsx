@@ -25,6 +25,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link href="/admin/media" className="hover:text-gold-500">
                 Media
               </Link>
+              <Link href="/admin/payments" className="hover:text-gold-500">
+                Payments
+              </Link>
               <Link href="/uk/shop" className="text-ink-600 hover:text-gold-500">
                 Storefront
               </Link>

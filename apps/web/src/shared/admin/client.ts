@@ -1,6 +1,6 @@
 import { adminApiToken } from './session';
 import type { ProductDetail } from '@/shared/api/content.types';
-import type { ProductDraftInput } from '@art-mento/shared-types';
+import type { PaymentExceptionView, ProductDraftInput } from '@art-mento/shared-types';
 
 export class AdminApiError extends Error {
   constructor(
@@ -191,3 +191,6 @@ export const adminPreviewToken = (subject: string, id: string) =>
     `/admin/content/products/${id}/preview-token`,
     { subject, method: 'POST' },
   );
+
+export const listPaymentExceptions = (subject: string) =>
+  call<PaymentExceptionView[]>('/admin/payments/exceptions', { subject, method: 'GET' });

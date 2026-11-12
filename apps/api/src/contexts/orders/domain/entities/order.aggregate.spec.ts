@@ -135,4 +135,37 @@ describe('Order', () => {
     );
     expect(order.pullEvents()).toHaveLength(0);
   });
+
+  it('extends a pending hold to the time asked for', () => {
+    const order = place();
+    expect(
+      order.extendHold(new Date('2026-08-23T10:30:00.000Z')).toISOString(),
+    ).toBe('2026-08-23T10:30:00.000Z');
+    expect(order.toProps().reservedUntil.toISOString()).toBe(
+      '2026-08-23T10:30:00.000Z',
+    );
+  });
+
+  it('never shortens a hold', () => {
+    const order = place();
+    expect(
+      order.extendHold(new Date('2026-08-23T10:05:00.000Z')).toISOString(),
+    ).toBe('2026-08-23T10:15:00.000Z');
+  });
+
+  it('caps a hold at an hour after placement', () => {
+    const order = place();
+    expect(
+      order.extendHold(new Date('2026-08-23T12:00:00.000Z')).toISOString(),
+    ).toBe('2026-08-23T11:00:00.000Z');
+    expect(order.holdCap().toISOString()).toBe('2026-08-23T11:00:00.000Z');
+  });
+
+  it('refuses to extend the hold of an order that is not pending', () => {
+    const order = place();
+    order.cancel('reservation expired', 'sweep');
+    expect(() =>
+      order.extendHold(new Date('2026-08-23T10:30:00.000Z')),
+    ).toThrow(InvalidTransitionError);
+  });
 });

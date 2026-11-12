@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { LIQPAY_CHECKOUT_URL } from '@art-mento/shared-types';
 import { ValidationFailedError } from '../../../../../system/errors/validation-failed.error';
-import { LiqPayGateway } from './liqpay.gateway';
+import { LiqPayRail } from './liqpay.gateway';
 import { decodePayload, encodePayload, signPayload } from './liqpay-signature';
 
 const VALUES: Record<string, string> = {
@@ -47,9 +47,19 @@ const callback = (over: Record<string, unknown> = {}) => {
   return { data, signature: signPayload(VALUES.LIQPAY_PRIVATE_KEY, data) };
 };
 
-describe('LiqPayGateway.checkout', () => {
-  it('mints a hand-off the buyer can post to LiqPay', () => {
-    const handoff = new LiqPayGateway(config()).checkout(order);
+const handoffOf = async (rail: LiqPayRail) => {
+  const started = await rail.start(order);
+
+  if (started.method !== 'liqpay') {
+    throw new Error('liqpay starts with a liqpay hand-off');
+  }
+
+  return started.handoff;
+};
+
+describe('LiqPayRail.start', () => {
+  it('mints a hand-off the buyer can post to LiqPay', async () => {
+    const handoff = await handoffOf(new LiqPayRail(config()));
     const payload = decodePayload(handoff.data) as Record<string, unknown>;
 
     expect(handoff.provider).toBe('liqpay');
@@ -67,8 +77,8 @@ describe('LiqPayGateway.checkout', () => {
     });
   });
 
-  it('names the order by its uuid and never by its number, which is guessable', () => {
-    const handoff = new LiqPayGateway(config()).checkout(order);
+  it('names the order by its uuid and never by its number, which is guessable', async () => {
+    const handoff = await handoffOf(new LiqPayRail(config()));
 
     expect(handoff.data).not.toContain(
       Buffer.from('AM-2026-0007').toString('base64'),
@@ -78,9 +88,9 @@ describe('LiqPayGateway.checkout', () => {
     );
   });
 
-  it('sends the buyer back to the confirmation page and the webhook to the public api', () => {
+  it('sends the buyer back to the confirmation page and the webhook to the public api', async () => {
     const payload = decodePayload(
-      new LiqPayGateway(config()).checkout(order).data,
+      (await handoffOf(new LiqPayRail(config()))).data,
     ) as Record<string, string>;
 
     expect(payload.result_url).toBe(
@@ -89,23 +99,30 @@ describe('LiqPayGateway.checkout', () => {
     expect(payload.server_url).toBe('https://tunnel.test/api/webhooks/liqpay');
   });
 
-  it('marks the payload sandbox only while the sandbox flag is on', () => {
+  it('marks the payload sandbox only while the sandbox flag is on', async () => {
     const on = decodePayload(
-      new LiqPayGateway(config()).checkout(order).data,
+      (await handoffOf(new LiqPayRail(config()))).data,
     ) as Record<string, unknown>;
     const off = decodePayload(
-      new LiqPayGateway(config({ LIQPAY_SANDBOX: 'false' })).checkout(order)
+      (await handoffOf(new LiqPayRail(config({ LIQPAY_SANDBOX: 'false' }))))
         .data,
     ) as Record<string, unknown>;
 
     expect(on.sandbox).toBe('1');
     expect(off.sandbox).toBeUndefined();
   });
+
+  it('holds nothing of its own and has nothing to release', async () => {
+    const rail = new LiqPayRail(config());
+
+    expect(rail.holdMinutes).toBe(0);
+    await expect(rail.release()).resolves.toBeUndefined();
+  });
 });
 
-describe('LiqPayGateway.verify', () => {
+describe('LiqPayRail.verify', () => {
   it('accepts a callback it can prove LiqPay signed', () => {
-    const verified = new LiqPayGateway(config()).verify(callback());
+    const verified = new LiqPayRail(config()).verify(callback());
 
     expect(verified.paid).toBe(true);
     expect(verified.orderId).toBe(order.orderId);
@@ -115,7 +132,7 @@ describe('LiqPayGateway.verify', () => {
   });
 
   it('keys the event on the payment and its status together, so a reversal is not a duplicate', () => {
-    const gateway = new LiqPayGateway(config());
+    const gateway = new LiqPayRail(config());
 
     expect(gateway.verify(callback({ status: 'success' })).eventId).toBe(
       '2109876543:success',
@@ -126,7 +143,7 @@ describe('LiqPayGateway.verify', () => {
   });
 
   it('reads a failure as unpaid rather than refusing it', () => {
-    const verified = new LiqPayGateway(config()).verify(
+    const verified = new LiqPayRail(config()).verify(
       callback({ status: 'failure' }),
     );
 
@@ -135,7 +152,7 @@ describe('LiqPayGateway.verify', () => {
   });
 
   it('reads wait_accept as unpaid: liqpay is still holding the funds', () => {
-    const verified = new LiqPayGateway(config()).verify(
+    const verified = new LiqPayRail(config()).verify(
       callback({ status: 'wait_accept' }),
     );
 
@@ -144,7 +161,7 @@ describe('LiqPayGateway.verify', () => {
   });
 
   it('drops sender and card fields, keeping only what an operator needs', () => {
-    const verified = new LiqPayGateway(config()).verify(
+    const verified = new LiqPayRail(config()).verify(
       callback({
         sender_card_mask2: '424242*4242',
         sender_first_name: 'Оксана',
@@ -168,13 +185,13 @@ describe('LiqPayGateway.verify', () => {
   it('refuses a forged signature', () => {
     const forged = { ...callback(), signature: 'AAAAAAAAAAAAAAAAAAAAAAAAAAA=' };
 
-    expect(() => new LiqPayGateway(config()).verify(forged)).toThrow(
+    expect(() => new LiqPayRail(config()).verify(forged)).toThrow(
       ValidationFailedError,
     );
   });
 
   it('refuses a body with no data at all', () => {
-    expect(() => new LiqPayGateway(config()).verify({})).toThrow(
+    expect(() => new LiqPayRail(config()).verify({})).toThrow(
       ValidationFailedError,
     );
   });
@@ -183,7 +200,7 @@ describe('LiqPayGateway.verify', () => {
     const data = 'not base64 json';
 
     expect(() =>
-      new LiqPayGateway(config()).verify({
+      new LiqPayRail(config()).verify({
         data,
         signature: signPayload(VALUES.LIQPAY_PRIVATE_KEY, data),
       }),
@@ -192,7 +209,7 @@ describe('LiqPayGateway.verify', () => {
 
   it('refuses a callback that names no order', () => {
     expect(() =>
-      new LiqPayGateway(config()).verify(callback({ order_id: 'not-a-uuid' })),
+      new LiqPayRail(config()).verify(callback({ order_id: 'not-a-uuid' })),
     ).toThrow(ValidationFailedError);
   });
 });

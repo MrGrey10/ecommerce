@@ -108,12 +108,20 @@ describe('liqpay webhook', () => {
     return Number(rows[0].count);
   };
 
+  const exceptionsFor = async (
+    id: string,
+  ): Promise<{ provider: string; reason: string; amount_uah: number }[]> =>
+    appDataSource.query(
+      'SELECT provider, reason, amount_uah FROM orders.payment_exception WHERE order_id = $1 ORDER BY recorded_at',
+      [id],
+    );
+
   beforeAll(async () => {
     await appDataSource.initialize();
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication({ rawBody: true });
     app.setGlobalPrefix('api');
     app.useGlobalFilters(new DomainErrorFilter());
     await app.init();
@@ -228,26 +236,32 @@ describe('liqpay webhook', () => {
     expect(await inboxCount(order.id)).toBe(0);
   });
 
-  it('refuses a signed callback that underpays', async () => {
+  it('records an amount mismatch as an exception and leaves the order pending', async () => {
     const order = await placeOrder();
+    const before = await stock();
 
-    const response = await http()
+    await http()
       .post('/api/webhooks/liqpay')
       .type('form')
-      .send(callback({ order_id: order.id, amount: 1 }))
-      .expect(409);
+      .send(
+        callback({
+          order_id: order.id,
+          amount: order.totalUah / 100 - 1,
+        }),
+      )
+      .expect(200);
 
-    expect((response.body as { error: { code: string } }).error.code).toBe(
-      'CONFLICT',
-    );
     expect(await statusOf(order.id)).toBe('pending');
-    expect(await inboxCount(order.id)).toBe(0);
+    const exceptions = await exceptionsFor(order.id);
+    expect(exceptions).toHaveLength(1);
+    expect(exceptions[0].reason).toBe('amount_mismatch');
+    expect((await stock()).reserved_count).toBe(before.reserved_count);
   });
 
-  it('refuses a signed callback in a currency that is not UAH', async () => {
+  it('records a callback in a currency that is not UAH as an exception', async () => {
     const order = await placeOrder();
 
-    const response = await http()
+    await http()
       .post('/api/webhooks/liqpay')
       .type('form')
       .send(
@@ -257,13 +271,51 @@ describe('liqpay webhook', () => {
           currency: 'USD',
         }),
       )
-      .expect(409);
+      .expect(200);
 
-    expect((response.body as { error: { code: string } }).error.code).toBe(
-      'CONFLICT',
-    );
     expect(await statusOf(order.id)).toBe('pending');
-    expect(await inboxCount(order.id)).toBe(0);
+    expect((await exceptionsFor(order.id))[0].reason).toBe('amount_mismatch');
+  });
+
+  it('records a second successful payment for a paid order as an exception', async () => {
+    const order = await placeOrder();
+    const before = await stock();
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await http()
+        .post('/api/webhooks/liqpay')
+        .type('form')
+        .send(callback({ order_id: order.id, amount: order.totalUah / 100 }))
+        .expect(200);
+    }
+
+    expect(await statusOf(order.id)).toBe('paid');
+    const exceptions = await exceptionsFor(order.id);
+    expect(exceptions).toHaveLength(1);
+    expect(exceptions[0].reason).toBe('order_not_pending');
+    expect((await stock()).stock_count).toBe(before.stock_count - 1);
+  });
+
+  it('records one exception for a retried callback', async () => {
+    const order = await placeOrder();
+    await appDataSource.query(
+      `UPDATE orders."order" SET status = 'cancelled' WHERE id = $1`,
+      [order.id],
+    );
+    const body = callback({ order_id: order.id, amount: order.totalUah / 100 });
+
+    await http()
+      .post('/api/webhooks/liqpay')
+      .type('form')
+      .send(body)
+      .expect(200);
+    await http()
+      .post('/api/webhooks/liqpay')
+      .type('form')
+      .send(body)
+      .expect(200);
+
+    expect(await exceptionsFor(order.id)).toHaveLength(1);
   });
 
   it('records a failed payment and leaves the order pending', async () => {
@@ -285,7 +337,7 @@ describe('liqpay webhook', () => {
     expect(await inboxCount(order.id)).toBe(1);
   });
 
-  it('refuses a payment for an order the sweep already cancelled', async () => {
+  it('records a payment for a cancelled order as an exception and answers 200', async () => {
     const order = await placeOrder();
     await appDataSource.query(
       `UPDATE orders."order" SET status = 'cancelled' WHERE id = $1`,
@@ -293,30 +345,44 @@ describe('liqpay webhook', () => {
     );
     const before = await stock();
 
-    const response = await http()
+    await http()
       .post('/api/webhooks/liqpay')
       .type('form')
       .send(callback({ order_id: order.id, amount: order.totalUah / 100 }))
-      .expect(409);
+      .expect(200);
 
-    expect((response.body as { error: { code: string } }).error.code).toBe(
-      'CONFLICT',
-    );
     expect(await statusOf(order.id)).toBe('cancelled');
-    expect(await inboxCount(order.id)).toBe(0);
+    expect(await inboxCount(order.id)).toBe(1);
+    expect(await exceptionsFor(order.id)).toEqual([
+      {
+        provider: 'liqpay',
+        reason: 'order_not_pending',
+        amount_uah: order.totalUah,
+      },
+    ]);
     expect(await stock()).toEqual(before);
   });
 
-  it('answers 404 for a callback naming an order that does not exist', async () => {
+  it('records a paid callback naming an unknown order and answers 200', async () => {
     const orderId = randomUUID();
 
     await http()
       .post('/api/webhooks/liqpay')
       .type('form')
       .send(callback({ order_id: orderId, amount: 100 }))
-      .expect(404);
+      .expect(200);
 
     expect(await inboxCount(orderId)).toBe(0);
+    const rows = await appDataSource.query<
+      { provider: string; reason: string; order_id: string | null }[]
+    >(
+      `SELECT provider, reason, order_id FROM orders.payment_exception
+       WHERE payload->>'orderId' = $1`,
+      [orderId],
+    );
+    expect(rows).toEqual([
+      { provider: 'liqpay', reason: 'order_unknown', order_id: null },
+    ]);
   });
 
   it('settles a payment that arrives twice with different event ids at once', async () => {

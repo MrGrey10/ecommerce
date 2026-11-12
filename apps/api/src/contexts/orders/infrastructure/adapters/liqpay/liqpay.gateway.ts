@@ -2,14 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   LIQPAY_CHECKOUT_URL,
-  type PaymentHandoff,
+  type PaymentStart,
 } from '@art-mento/shared-types';
 import { ValidationFailedError } from '../../../../../system/errors/validation-failed.error';
 import type {
   PaymentCheckout,
-  PaymentGateway,
+  PaymentRail,
   VerifiedPayment,
-} from '../../../domain/ports/payment-gateway.port';
+} from '../../../domain/ports/payment-rail.port';
 import { toHryvnia, toKopiyky } from './hryvnia';
 import {
   decodePayload,
@@ -45,12 +45,13 @@ const refuse = (path: string, message: string): never => {
 };
 
 @Injectable()
-export class LiqPayGateway implements PaymentGateway {
-  readonly provider = 'liqpay';
+export class LiqPayRail implements PaymentRail {
+  readonly method = 'liqpay';
+  readonly holdMinutes = 0;
 
   constructor(private readonly config: ConfigService) {}
 
-  checkout(order: PaymentCheckout): PaymentHandoff {
+  start(order: PaymentCheckout): Promise<PaymentStart> {
     const sandbox = this.config.get<string>('LIQPAY_SANDBOX') === 'true';
     const data = encodePayload({
       version: 3,
@@ -60,20 +61,31 @@ export class LiqPayGateway implements PaymentGateway {
       currency: 'UAH',
       description: `Art Mento ${order.orderNumber}`,
       order_id: order.orderId,
-      result_url: `${this.config.getOrThrow<string>('WEB_URL')}/uk/order/${order.confirmationToken}?from=liqpay`,
-      server_url: `${this.config.getOrThrow<string>('API_PUBLIC_URL')}/api/webhooks/liqpay`,
+      result_url: `${this.config.getOrThrow<string>('WEB_URL')}/uk/order/${
+        order.confirmationToken
+      }?from=liqpay`,
+      server_url: `${this.config.getOrThrow<string>(
+        'API_PUBLIC_URL',
+      )}/api/webhooks/liqpay`,
       ...(sandbox ? { sandbox: '1' } : {}),
     });
 
-    return {
-      provider: 'liqpay',
-      url: LIQPAY_CHECKOUT_URL,
-      data,
-      signature: signPayload(
-        this.config.getOrThrow<string>('LIQPAY_PRIVATE_KEY'),
+    return Promise.resolve({
+      method: 'liqpay',
+      handoff: {
+        provider: 'liqpay',
+        url: LIQPAY_CHECKOUT_URL,
         data,
-      ),
-    };
+        signature: signPayload(
+          this.config.getOrThrow<string>('LIQPAY_PRIVATE_KEY'),
+          data,
+        ),
+      },
+    });
+  }
+
+  release(): Promise<void> {
+    return Promise.resolve();
   }
 
   verify(body: { data?: unknown; signature?: unknown }): VerifiedPayment {

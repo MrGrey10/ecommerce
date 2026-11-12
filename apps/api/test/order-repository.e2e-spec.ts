@@ -86,6 +86,28 @@ describe('order repository', () => {
     expect(rows).toEqual([{ to_status: 'cancelled', actor: 'sweep' }]);
   });
 
+  it('persists an extended hold', async () => {
+    const order = place({ orderNumber: `AM-2026-${(Date.now() + 3) % 10000}` });
+    await repositories.forScope(appDataSource.manager).save(order);
+
+    const extended = await appDataSource.transaction(async (manager) => {
+      const repository = repositories.forScope(manager);
+      const loaded = await repository.findById(order.id);
+      const until = loaded!.extendHold(
+        new Date(loaded!.toProps().reservedUntil.getTime() + 600_000),
+      );
+      await repository.save(loaded!);
+      return until;
+    });
+
+    const reloaded = await appDataSource.transaction((manager) =>
+      repositories.forScope(manager).findById(order.id),
+    );
+    expect(reloaded?.toProps().reservedUntil.toISOString()).toBe(
+      extended.toISOString(),
+    );
+  });
+
   it('hands out order numbers that count up within a year', async () => {
     const repository = repositories.forScope(appDataSource.manager);
 

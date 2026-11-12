@@ -114,4 +114,64 @@ describe('apiEnvSchema', () => {
         .API_PUBLIC_URL,
     ).toBe('https://tunnel.test');
   });
+
+  it('enables liqpay alone by default', () => {
+    expect(parseApiEnv(validEnv).PAYMENT_METHODS).toEqual(['liqpay']);
+  });
+
+  it('parses a comma list of rails', () => {
+    expect(
+      parseApiEnv({
+        ...validEnv,
+        PAYMENT_METHODS: 'liqpay,stripe',
+        STRIPE_SECRET_KEY: 'sk_test_abc',
+        STRIPE_WEBHOOK_SECRET: 'whsec_abc',
+      }).PAYMENT_METHODS,
+    ).toEqual(['liqpay', 'stripe']);
+  });
+
+  it('names PAYMENT_METHODS when a rail is unknown', () => {
+    expect(() =>
+      parseApiEnv({ ...validEnv, PAYMENT_METHODS: 'liqpay,paypal' }),
+    ).toThrow(/PAYMENT_METHODS/);
+  });
+
+  it('requires stripe keys when stripe is an enabled payment method', () => {
+    expect(() =>
+      parseApiEnv({ ...validEnv, PAYMENT_METHODS: 'liqpay,stripe' }),
+    ).toThrow(/STRIPE_SECRET_KEY/);
+  });
+
+  it('rejects a live stripe secret key', () => {
+    expect(() =>
+      parseApiEnv({
+        ...validEnv,
+        PAYMENT_METHODS: 'liqpay,stripe',
+        STRIPE_SECRET_KEY: 'sk_live_abc',
+        STRIPE_WEBHOOK_SECRET: 'whsec_abc',
+      }),
+    ).toThrow(/STRIPE_SECRET_KEY/);
+  });
+
+  it('treats empty stripe keys as absent while stripe is disabled', () => {
+    const env = parseApiEnv({
+      ...validEnv,
+      PAYMENT_METHODS: 'liqpay',
+      STRIPE_SECRET_KEY: '',
+      STRIPE_WEBHOOK_SECRET: '',
+    });
+
+    expect(env.STRIPE_SECRET_KEY).toBeUndefined();
+  });
+
+  it('still requires stripe keys when they are empty and stripe is enabled', () => {
+    expect(() =>
+      parseApiEnv({
+        ...validEnv,
+        PAYMENT_METHODS: 'liqpay,stripe',
+        STRIPE_SECRET_KEY: '',
+        STRIPE_WEBHOOK_SECRET: '',
+      }),
+    ).toThrow(/STRIPE_SECRET_KEY/);
+  });
 });

@@ -227,7 +227,7 @@ describe('orders HTTP surface', () => {
     await http().get(`/api/orders/by-token/${randomUUID()}`).expect(404);
   });
 
-  it('answers a placed order with a hand-off for the total it charges', async () => {
+  it('answers a placed order without a hand-off, which is chosen later', async () => {
     const id = await withCart(1);
     const response = await http()
       .post('/api/orders')
@@ -235,20 +235,10 @@ describe('orders HTTP surface', () => {
       .send(body())
       .expect(201);
 
-    const placed = response.body as PlacedOrder;
-    const payload = JSON.parse(
-      Buffer.from(placed.payment?.data ?? '', 'base64').toString('utf8'),
-    ) as Record<string, string>;
-
-    expect(placed.payment?.provider).toBe('liqpay');
-    expect(placed.payment?.url).toBe('https://www.liqpay.ua/api/3/checkout');
-    expect(payload.amount).toBe(
-      `${Math.trunc(placed.order.totalUah / 100)}.${String(placed.order.totalUah % 100).padStart(2, '0')}`,
-    );
-    expect(payload.currency).toBe('UAH');
+    expect(response.body).not.toHaveProperty('payment');
   });
 
-  it('mints the hand-off again when the confirmation page is read', async () => {
+  it('lists the payment methods when the confirmation page is read', async () => {
     const id = await withCart(1);
     const placed = (
       await http()
@@ -265,10 +255,10 @@ describe('orders HTTP surface', () => {
     ).body as OrderByToken;
 
     expect(read.order.orderNumber).toBe(placed.order.orderNumber);
-    expect(read.payment?.data).toBe(placed.payment?.data);
+    expect(read.methods).toEqual(['liqpay']);
   });
 
-  it('offers no hand-off once the order is cancelled', async () => {
+  it('offers no method once the order is cancelled', async () => {
     const id = await withCart(1);
     const placed = (
       await http()
@@ -290,10 +280,10 @@ describe('orders HTTP surface', () => {
     ).body as OrderByToken;
 
     expect(read.order.status).toBe('cancelled');
-    expect(read.payment).toBeNull();
+    expect(read.methods).toEqual([]);
   });
 
-  it('offers no hand-off once the hold has run out', async () => {
+  it('offers no method once the hold has run out', async () => {
     const id = await withCart(1);
     const placed = (
       await http()
@@ -314,6 +304,6 @@ describe('orders HTTP surface', () => {
         .expect(200)
     ).body as OrderByToken;
 
-    expect(read.payment).toBeNull();
+    expect(read.methods).toEqual([]);
   });
 });

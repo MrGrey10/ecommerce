@@ -89,7 +89,7 @@ export function CheckoutForm({ cart, locale }: Props) {
     const placed = await place(parsed);
 
     if (placed) {
-      router.push(`/${locale}/order/${placed.confirmationToken}?pay=1`);
+      router.push(`/${locale}/order/${placed.confirmationToken}`);
     }
   };
 

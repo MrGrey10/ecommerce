@@ -3,14 +3,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Locale, OrderByToken } from '@art-mento/shared-types';
-import { LiqPayHandoff } from './liqpay-handoff';
+import { PaymentPicker } from './payment-picker';
 import { OrderSummary } from './order-summary';
 
 interface Props {
   initial: OrderByToken;
   token: string;
   locale: Locale;
-  autoPay: boolean;
 }
 
 const STATUS_KEY: Record<string, string> = {
@@ -22,7 +21,7 @@ const STATUS_KEY: Record<string, string> = {
 const POLL_INTERVAL_MS = 3000;
 const POLL_LIMIT_MS = 120_000;
 
-export function OrderConfirmation({ initial, token, locale, autoPay }: Props) {
+export function OrderConfirmation({ initial, token, locale }: Props) {
   const t = useTranslations();
   const [synced, setSynced] = useState({ initial, token });
   const [read, setRead] = useState(initial);
@@ -35,8 +34,7 @@ export function OrderConfirmation({ initial, token, locale, autoPay }: Props) {
   }
 
   const status = read.order.status;
-  const payable = read.payment !== null;
-  const polling = status === 'pending' && payable;
+  const polling = status === 'pending';
   const pollState = timedOut ? 'timedOut' : polling ? 'checking' : 'idle';
 
   useEffect(() => {
@@ -82,12 +80,8 @@ export function OrderConfirmation({ initial, token, locale, autoPay }: Props) {
         <p className="mt-1 text-sm text-ink-600">{t('checkout.checkTimedOut')}</p>
       ) : null}
 
-      {read.payment ? (
-        <LiqPayHandoff
-          payment={read.payment}
-          autoSubmit={autoPay}
-          label={autoPay ? 'checkout.pay' : 'checkout.payAgain'}
-        />
+      {status === 'pending' && read.methods.length > 0 ? (
+        <PaymentPicker token={token} methods={read.methods} locale={locale} />
       ) : null}
 
       <div className="mt-8">

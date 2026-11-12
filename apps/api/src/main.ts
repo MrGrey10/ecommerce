@@ -4,7 +4,7 @@ import { AppModule } from './app.module';
 import { DomainErrorFilter } from './system/http/domain-error.filter';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   const config = app.get(ConfigService);
 
   app.enableCors({ origin: config.getOrThrow<string>('WEB_URL') });
