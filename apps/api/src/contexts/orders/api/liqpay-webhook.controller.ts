@@ -1,14 +1,11 @@
-import { Body, Controller, HttpCode, Inject, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { SettlePaymentHandler } from '../application/commands/settle-payment.handler';
-import {
-  PAYMENT_GATEWAY,
-  type PaymentGateway,
-} from '../domain/ports/payment-gateway.port';
+import { LiqPayRail } from '../infrastructure/adapters/liqpay/liqpay.gateway';
 
 @Controller('webhooks')
 export class LiqPayWebhookController {
   constructor(
-    @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+    private readonly rail: LiqPayRail,
     private readonly settle: SettlePaymentHandler,
   ) {}
 
@@ -17,8 +14,8 @@ export class LiqPayWebhookController {
   async receive(
     @Body() body: { data?: unknown; signature?: unknown },
   ): Promise<{ received: true }> {
-    const payment = this.gateway.verify(body);
-    await this.settle.execute(this.gateway.provider, payment);
+    const payment = this.rail.verify(body);
+    await this.settle.execute(this.rail.method, payment);
 
     return { received: true };
   }

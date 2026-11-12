@@ -1,30 +1,38 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { PaymentHandoff } from '@art-mento/shared-types';
 import {
-  PAYMENT_GATEWAY,
-  type PaymentGateway,
-} from '../../domain/ports/payment-gateway.port';
+  ORDER_HOLD_CAP_MINUTES,
+  PAYMENT_METHODS,
+  type PaymentMethod,
+} from '@art-mento/shared-types';
+import {
+  PAYMENT_RAILS,
+  type PaymentRail,
+} from '../../domain/ports/payment-rail.port';
 import type { OrderReadModel } from './get-order-by-token.query';
 
 @Injectable()
 export class PaymentOffer {
-  constructor(
-    @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
-  ) {}
+  constructor(@Inject(PAYMENT_RAILS) private readonly rails: PaymentRail[]) {}
 
-  for(read: OrderReadModel, now: Date = new Date()): PaymentHandoff | null {
+  methods(read: OrderReadModel, now: Date = new Date()): PaymentMethod[] {
     if (
       read.view.status !== 'pending' ||
       read.reservedUntil.getTime() <= now.getTime()
     ) {
-      return null;
+      return [];
     }
 
-    return this.gateway.checkout({
-      orderId: read.id,
-      orderNumber: read.view.orderNumber,
-      totalUah: read.view.totalUah,
-      confirmationToken: read.confirmationToken,
+    const cap =
+      new Date(read.view.placedAt).getTime() + ORDER_HOLD_CAP_MINUTES * 60_000;
+
+    return PAYMENT_METHODS.filter((method) => {
+      const rail = this.rails.find((candidate) => candidate.method === method);
+
+      return (
+        rail !== undefined &&
+        (rail.holdMinutes === 0 ||
+          now.getTime() + rail.holdMinutes * 60_000 <= cap)
+      );
     });
   }
 }

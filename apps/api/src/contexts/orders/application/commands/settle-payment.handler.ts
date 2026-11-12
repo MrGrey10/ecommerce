@@ -4,7 +4,7 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { InventoryPublicApi } from '../../../inventory/public-api';
 import { OutboxService } from '../../../../system/outbox/outbox.service';
 import { OrderNotFoundError } from '../../domain/errors/order-not-found.error';
-import type { VerifiedPayment } from '../../domain/ports/payment-gateway.port';
+import type { VerifiedPayment } from '../../domain/ports/payment-rail.port';
 import {
   ORDER_REPOSITORIES,
   type OrderRepositoryFactory,

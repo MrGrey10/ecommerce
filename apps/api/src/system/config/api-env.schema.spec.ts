@@ -114,4 +114,21 @@ describe('apiEnvSchema', () => {
         .API_PUBLIC_URL,
     ).toBe('https://tunnel.test');
   });
+
+  it('enables liqpay alone by default', () => {
+    expect(parseApiEnv(validEnv).PAYMENT_METHODS).toEqual(['liqpay']);
+  });
+
+  it('parses a comma list of rails', () => {
+    expect(
+      parseApiEnv({ ...validEnv, PAYMENT_METHODS: 'liqpay,stripe' })
+        .PAYMENT_METHODS,
+    ).toEqual(['liqpay', 'stripe']);
+  });
+
+  it('names PAYMENT_METHODS when a rail is unknown', () => {
+    expect(() =>
+      parseApiEnv({ ...validEnv, PAYMENT_METHODS: 'liqpay,paypal' }),
+    ).toThrow(/PAYMENT_METHODS/);
+  });
 });

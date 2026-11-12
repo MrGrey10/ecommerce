@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PAYMENT_METHODS } from '@art-mento/shared-types';
 
 const secret = (name: string) =>
   z
@@ -39,6 +40,16 @@ export const apiEnvSchema = z.object({
   LIQPAY_PUBLIC_KEY: z.string().min(1),
   LIQPAY_PRIVATE_KEY: z.string().min(1),
   LIQPAY_SANDBOX: z.enum(['true', 'false']).default('true'),
+  PAYMENT_METHODS: z
+    .string()
+    .default('liqpay')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((method) => method.trim())
+        .filter((method) => method !== ''),
+    )
+    .pipe(z.array(z.enum(PAYMENT_METHODS)).min(1)),
   API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
 });
 
