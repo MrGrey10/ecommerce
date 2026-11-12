@@ -29,7 +29,7 @@ Traffic is small: a few hundred items, a few thousand orders per year. Our risk 
 | Bounded Context | `contexts/<ctx>/` — own tables, own language | keeps `orders` language out of `shipping` |
 | Facade | `contexts/<ctx>/public-api.ts` | one entry point per context. Nothing else is importable |
 | Ports and Adapters | `domain/ports/*` with `infrastructure/adapters/*` | 3 payment providers and 3 carriers. This is the natural shape |
-| Dependency Inversion + DI tokens | `IPaymentGateway` in domain, `StripeGateway` in infra, `Symbol('PAYMENT_GATEWAY')` in `*.di.ts` | swap a provider without touching order logic |
+| Dependency Inversion + DI tokens | `PaymentRail` in domain, `StripeRail` in infra, `PAYMENT_RAILS` token in the domain port | swap a provider without touching order logic |
 | Aggregate Root | `Order`, `StockItem` | all invariants in one place: status flow, totals, reserved counts |
 | Factory | `Order.create()` / `Order.restore()` | an order can never exist in an invalid state |
 | Value Object | `Money`, `Sku`, `OrderNumber`, `Phone`, `Fineness` | money bugs and phone formats are our real bugs |

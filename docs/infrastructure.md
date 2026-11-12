@@ -53,7 +53,7 @@ cloudflare_ruleset (cache rules for /_next/static, bypass for /api/*, /studio, /
 cloudflare_r2_bucket (artmento-backups, 30-day lifecycle)
 ```
 
-Terraform does not manage app deploys or the Stripe, LiqPay and NOWPayments dashboards. Those live in their own consoles and are written down as runbook steps. Putting them in HCL would drift faster than it helps.
+Terraform does not manage app deploys or the Stripe and LiqPay dashboards. Those live in their own consoles and are written down as runbook steps. Putting them in HCL would drift faster than it helps.
 
 ## Pipelines
 
@@ -71,13 +71,13 @@ E2e tests create and migrate their own `artmento_test` database. They truncate c
 
 Stored as GitHub Actions secrets, with separate production and staging environments. Never in git, never in content.
 
-`DATABASE_URL` · `REDIS_URL` · `NEXTAUTH_SECRET` · `ADMIN_PASSWORD` · `REVALIDATE_SECRET` · `PREVIEW_SECRET` · `R2_ACCOUNT_ID` · `R2_BUCKET_MEDIA` · `R2_MEDIA_ACCESS_KEY_ID` and `R2_MEDIA_SECRET_ACCESS_KEY` · `CDN_BASE_URL` · `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` · `LIQPAY_PUBLIC_KEY` · `LIQPAY_PRIVATE_KEY` · `NOWPAYMENTS_API_KEY` · `NOWPAYMENTS_IPN_SECRET` · `NOVA_POSHTA_API_KEY` · `UKRPOSHTA_TOKEN` · `EASYPOST_API_KEY` · `RESEND_API_KEY` · `SENTRY_AUTH_TOKEN` · `HCLOUD_TOKEN` · `CLOUDFLARE_API_TOKEN` · `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` · `DEPLOY_SSH_KEY`.
+`DATABASE_URL` · `REDIS_URL` · `NEXTAUTH_SECRET` · `ADMIN_PASSWORD` · `REVALIDATE_SECRET` · `PREVIEW_SECRET` · `R2_ACCOUNT_ID` · `R2_BUCKET_MEDIA` · `R2_MEDIA_ACCESS_KEY_ID` and `R2_MEDIA_SECRET_ACCESS_KEY` · `CDN_BASE_URL` · `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` · `LIQPAY_PUBLIC_KEY` · `LIQPAY_PRIVATE_KEY` · `NOVA_POSHTA_API_KEY` · `UKRPOSHTA_TOKEN` · `EASYPOST_API_KEY` · `RESEND_API_KEY` · `SENTRY_AUTH_TOKEN` · `HCLOUD_TOKEN` · `CLOUDFLARE_API_TOKEN` · `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` · `DEPLOY_SSH_KEY`.
 
 Rotation: payment and cloud tokens every 6 months, and at once if we suspect a leak. `.env.example` lists every key with an empty value, so a missing variable fails at start, not during checkout.
 
 ## Accounts we must own
 
-Stripe · LiqPay · NOWPayments · Nova Poshta · Укрпошта · EasyPost · Resend · Sentry · Better Stack · Cloudflare · Hetzner · GitHub · Google (Search Console, GA4, Merchant Center) · Meta (Pixel, catalog).
+Stripe · LiqPay · Nova Poshta · Укрпошта · EasyPost · Resend · Sentry · Better Stack · Cloudflare · Hetzner · GitHub · Google (Search Console, GA4, Merchant Center) · Meta (Pixel, catalog).
 
 Each account needs a shared owner login with 2FA and a recovery contact. A personal account holding the payment integration is a single point of failure.
 
@@ -94,6 +94,16 @@ pnpm dev                     # turbo: web on :3000, api on :4000, editor at /adm
 ```
 
 A new developer needs GitHub (repo and GHCR read) and Sentry (read). Content needs no account: `seed:content` fills a local database, and media goes to a shared `artmento-media-dev` R2 bucket. Payment, carrier and cloud credentials stay with the owner. Local work uses provider sandbox keys and a shipping quote stub.
+
+Crypto is planned as self-custody on Base Sepolia and Sui testnet (see `docs/superpowers/specs/2026-11-12-stripe-and-crypto-payments-design.md`); it has no provider account and no environment variables yet.
+
+### Payment variables
+
+- `PAYMENT_METHODS`: comma list of the rails the API offers, `liqpay` and `stripe`. `.env.example` sets `liqpay`, so a fresh checkout starts without Stripe keys. Listing `stripe` without the two keys below is a configuration error.
+- `STRIPE_SECRET_KEY`: test-mode key, `sk_test_` only. There is no live Stripe account.
+- `STRIPE_WEBHOOK_SECRET`: the `whsec_` signing secret that `stripe listen` prints.
+
+To try Stripe locally, run `stripe listen --forward-to localhost:4000/api/webhooks/stripe` (4000 is the API port), copy the `whsec_` secret it prints and a test secret key into `.env`, and set `PAYMENT_METHODS=liqpay,stripe`.
 
 ## Trade-offs
 
