@@ -26,6 +26,6 @@ export interface PaymentExceptionView {
   orderNumber: string | null;
   amountUah: number;
   currency: string;
-  reason: "order_not_pending" | "amount_mismatch";
+  reason: "order_not_pending" | "amount_mismatch" | "order_unknown";
   recordedAt: string;
 }

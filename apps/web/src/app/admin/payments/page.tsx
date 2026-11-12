@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic';
 const REASON_LABEL = {
   order_not_pending: 'Order was not pending',
   amount_mismatch: 'Amount mismatch',
+  order_unknown: 'Order not found',
 } as const;
 
 export default async function AdminPaymentsPage() {

@@ -3,7 +3,6 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, type EntityManager } from 'typeorm';
 import { InventoryPublicApi } from '../../../inventory/public-api';
 import { OutboxService } from '../../../../system/outbox/outbox.service';
-import { OrderNotFoundError } from '../../domain/errors/order-not-found.error';
 import {
   PAYMENT_RAILS,
   type PaymentRail,
@@ -38,7 +37,29 @@ export class SettlePaymentHandler {
       const order = await repository.findById(payment.orderId);
 
       if (!order) {
-        throw new OrderNotFoundError(payment.orderId);
+        if (!payment.paid) {
+          this.logger.warn(
+            `${provider} reported ${payment.providerStatus} for unknown order ${payment.orderId}`,
+          );
+
+          return 'not_paid';
+        }
+
+        this.logger.error(
+          `a ${provider} payment arrived for unknown order ${payment.orderId}; an operator has to resolve it`,
+        );
+        await new PaymentExceptions(manager).record({
+          provider,
+          eventId: payment.eventId,
+          orderId: null,
+          reference: payment.reference,
+          amountUah: payment.amountUah,
+          currency: payment.currency,
+          reason: 'order_unknown',
+          payload: { ...payment.payload, orderId: payment.orderId },
+        });
+
+        return 'exception';
       }
 
       const props = order.toProps();

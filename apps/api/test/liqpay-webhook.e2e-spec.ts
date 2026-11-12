@@ -363,16 +363,26 @@ describe('liqpay webhook', () => {
     expect(await stock()).toEqual(before);
   });
 
-  it('answers 404 for a callback naming an order that does not exist', async () => {
+  it('records a paid callback naming an unknown order and answers 200', async () => {
     const orderId = randomUUID();
 
     await http()
       .post('/api/webhooks/liqpay')
       .type('form')
       .send(callback({ order_id: orderId, amount: 100 }))
-      .expect(404);
+      .expect(200);
 
     expect(await inboxCount(orderId)).toBe(0);
+    const rows = await appDataSource.query<
+      { provider: string; reason: string; order_id: string | null }[]
+    >(
+      `SELECT provider, reason, order_id FROM orders.payment_exception
+       WHERE payload->>'orderId' = $1`,
+      [orderId],
+    );
+    expect(rows).toEqual([
+      { provider: 'liqpay', reason: 'order_unknown', order_id: null },
+    ]);
   });
 
   it('settles a payment that arrives twice with different event ids at once', async () => {

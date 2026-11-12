@@ -1,11 +1,14 @@
 import type { EntityManager } from 'typeorm';
 
-export type PaymentExceptionReason = 'order_not_pending' | 'amount_mismatch';
+export type PaymentExceptionReason =
+  | 'order_not_pending'
+  | 'amount_mismatch'
+  | 'order_unknown';
 
 export interface PaymentExceptionEntry {
   provider: string;
   eventId: string;
-  orderId: string;
+  orderId: string | null;
   reference: string;
   amountUah: number;
   currency: string;

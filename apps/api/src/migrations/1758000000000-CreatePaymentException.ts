@@ -13,7 +13,7 @@ export class CreatePaymentException1758000000000 implements MigrationInterface {
         "reference" varchar(128) NOT NULL,
         "amount_uah" int NOT NULL,
         "currency" varchar(8) NOT NULL,
-        "reason" varchar(32) NOT NULL CHECK ("reason" IN ('order_not_pending', 'amount_mismatch')),
+        "reason" varchar(32) NOT NULL CHECK ("reason" IN ('order_not_pending', 'amount_mismatch', 'order_unknown')),
         "payload" jsonb NOT NULL,
         "recorded_at" timestamptz NOT NULL DEFAULT now()
       )

@@ -237,6 +237,25 @@ describe('stripe webhook', () => {
     expect(await inboxCount(order.id)).toBe(0);
   });
 
+  it('records a paid session naming an unknown order and answers 200', async () => {
+    const orderId = randomUUID();
+
+    await post(
+      completed('evt_unknown_order', session({ id: orderId, totalUah: 1000 })),
+    ).expect(200);
+
+    const rows = await appDataSource.query<
+      { provider: string; reason: string; order_id: string | null }[]
+    >(
+      `SELECT provider, reason, order_id FROM orders.payment_exception
+       WHERE payload->>'orderId' = $1`,
+      [orderId],
+    );
+    expect(rows).toEqual([
+      { provider: 'stripe', reason: 'order_unknown', order_id: null },
+    ]);
+  });
+
   it('acknowledges other event types without acting', async () => {
     const order = await placeOrder();
 
