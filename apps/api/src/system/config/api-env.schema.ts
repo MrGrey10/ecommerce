@@ -6,6 +6,8 @@ const secret = (name: string) =>
     .string()
     .min(32, `${name} must be at least 32 characters (openssl rand -hex 32)`);
 
+const emptyAsAbsent = (value: unknown) => (value === '' ? undefined : value);
+
 export const apiEnvSchema = z
   .object({
     NODE_ENV: z
@@ -52,17 +54,23 @@ export const apiEnvSchema = z
       )
       .pipe(z.array(z.enum(PAYMENT_METHODS)).min(1)),
     API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
-    STRIPE_SECRET_KEY: z
-      .string()
-      .startsWith(
-        'sk_test_',
-        'STRIPE_SECRET_KEY must be a test-mode key (sk_test_)',
-      )
-      .optional(),
-    STRIPE_WEBHOOK_SECRET: z
-      .string()
-      .startsWith('whsec_', 'STRIPE_WEBHOOK_SECRET must start with whsec_')
-      .optional(),
+    STRIPE_SECRET_KEY: z.preprocess(
+      emptyAsAbsent,
+      z
+        .string()
+        .startsWith(
+          'sk_test_',
+          'STRIPE_SECRET_KEY must be a test-mode key (sk_test_)',
+        )
+        .optional(),
+    ),
+    STRIPE_WEBHOOK_SECRET: z.preprocess(
+      emptyAsAbsent,
+      z
+        .string()
+        .startsWith('whsec_', 'STRIPE_WEBHOOK_SECRET must start with whsec_')
+        .optional(),
+    ),
   })
   .superRefine((env, context) => {
     if (!env.PAYMENT_METHODS.includes('stripe')) {

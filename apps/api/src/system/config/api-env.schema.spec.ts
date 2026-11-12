@@ -152,4 +152,26 @@ describe('apiEnvSchema', () => {
       }),
     ).toThrow(/STRIPE_SECRET_KEY/);
   });
+
+  it('treats empty stripe keys as absent while stripe is disabled', () => {
+    const env = parseApiEnv({
+      ...validEnv,
+      PAYMENT_METHODS: 'liqpay',
+      STRIPE_SECRET_KEY: '',
+      STRIPE_WEBHOOK_SECRET: '',
+    });
+
+    expect(env.STRIPE_SECRET_KEY).toBeUndefined();
+  });
+
+  it('still requires stripe keys when they are empty and stripe is enabled', () => {
+    expect(() =>
+      parseApiEnv({
+        ...validEnv,
+        PAYMENT_METHODS: 'liqpay,stripe',
+        STRIPE_SECRET_KEY: '',
+        STRIPE_WEBHOOK_SECRET: '',
+      }),
+    ).toThrow(/STRIPE_SECRET_KEY/);
+  });
 });

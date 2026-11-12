@@ -150,7 +150,7 @@ describe('start payment', () => {
     expect(await reservedUntil(placed.confirmationToken)).toBe(before);
   });
 
-  it('starts stripe and extends the hold to thirty minutes', async () => {
+  it('starts stripe and extends the hold to thirty-one minutes', async () => {
     const placed = await placeOrder();
     const before = Date.now();
 
@@ -166,7 +166,7 @@ describe('start payment', () => {
     const until = new Date(
       await reservedUntil(placed.confirmationToken),
     ).getTime();
-    expect(Math.abs(until - (before + 30 * 60_000))).toBeLessThan(60_000);
+    expect(Math.abs(until - (before + 31 * 60_000))).toBeLessThan(60_000);
   });
 
   it('expires the first stripe session when stripe is started again', async () => {

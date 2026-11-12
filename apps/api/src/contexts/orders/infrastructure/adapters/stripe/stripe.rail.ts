@@ -17,7 +17,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 @Injectable()
 export class StripeRail implements PaymentRail {
   readonly method = 'stripe';
-  readonly holdMinutes = 30;
+  readonly holdMinutes = 31;
   private readonly logger = new Logger(StripeRail.name);
 
   constructor(

@@ -82,8 +82,8 @@ const event = (
 });
 
 describe('StripeRail', () => {
-  it('holds the stock for thirty minutes', () => {
-    expect(build().rail.holdMinutes).toBe(30);
+  it('holds the stock for thirty-one minutes', () => {
+    expect(build().rail.holdMinutes).toBe(31);
   });
 
   it('creates a checkout session with the exact parameters and records the attempt', async () => {
