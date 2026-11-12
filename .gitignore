@@ -11,3 +11,5 @@ dist/
 !apps/web/public/**/*.png
 
 apps/web/public/hero/*.mp4
+
+reports/
