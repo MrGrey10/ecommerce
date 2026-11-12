@@ -5,10 +5,8 @@ import { OrderConfirmation } from '@/features/checkout/ui/order-confirmation';
 
 export default async function OrderPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ locale: string; token: string }>;
-  searchParams: Promise<{ pay?: string }>;
 }) {
   const { locale: rawLocale, token } = await params;
   const locale = asLocale(rawLocale);
@@ -20,12 +18,7 @@ export default async function OrderPage({
 
   return (
     <main className="mx-auto max-w-[720px] px-6 py-10">
-      <OrderConfirmation
-        initial={read}
-        token={token}
-        locale={locale}
-        autoPay={(await searchParams).pay === '1'}
-      />
+      <OrderConfirmation initial={read} token={token} locale={locale} />
     </main>
   );
 }

@@ -1,18 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { OrderByToken, PaymentHandoff } from '@art-mento/shared-types';
+import type { OrderByToken } from '@art-mento/shared-types';
 import messages from '../../../../messages/en.json';
 import { OrderConfirmation } from './order-confirmation';
 
 const TOKEN = '05378215-3258-408c-872d-8e5333570324';
-
-const payment: PaymentHandoff = {
-  provider: 'liqpay',
-  url: 'https://www.liqpay.ua/api/3/checkout',
-  data: 'eyJ2ZXJzaW9uIjozfQ==',
-  signature: '5ChGmZ0Lly6BiSauG0Lzn/R7Ew0=',
-};
 
 const read = (over: Partial<OrderByToken> = {}): OrderByToken => ({
   order: {
@@ -27,14 +20,14 @@ const read = (over: Partial<OrderByToken> = {}): OrderByToken => ({
     customer: { name: 'Оксана', phone: '+380671234567' },
     placedAt: '2026-08-28T10:00:00.000Z',
   },
-  payment,
+  methods: ['liqpay', 'stripe'],
   ...over,
 });
 
-const renderPage = (initial: OrderByToken, autoPay = false) =>
+const renderPage = (initial: OrderByToken) =>
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <OrderConfirmation initial={initial} token={TOKEN} locale="en" autoPay={autoPay} />
+      <OrderConfirmation initial={initial} token={TOKEN} locale="en" />
     </NextIntlClientProvider>,
   );
 
@@ -49,43 +42,43 @@ describe('OrderConfirmation', () => {
     vi.restoreAllMocks();
   });
 
-  it('offers a form that posts the hand-off to LiqPay', () => {
+  it('offers a button per payment method on a pending order', () => {
     renderPage(read());
 
-    const button = screen.getByRole('button', { name: messages.checkout.payAgain });
-    const form = button.closest('form') as HTMLFormElement;
-
-    expect(form.getAttribute('action')).toBe('https://www.liqpay.ua/api/3/checkout');
-    expect(form.getAttribute('method')).toBe('post');
-    expect((form.elements.namedItem('data') as HTMLInputElement).value).toBe(payment.data);
-    expect((form.elements.namedItem('signature') as HTMLInputElement).value).toBe(
-      payment.signature,
-    );
+    expect(screen.getByRole('button', { name: messages.checkout.method.liqpay })).toBeDefined();
+    expect(screen.getByRole('button', { name: messages.checkout.method.stripe })).toBeDefined();
   });
 
-  it('submits itself when the buyer has just placed the order', () => {
-    const submit = vi
-      .spyOn(HTMLFormElement.prototype, 'submit')
-      .mockImplementation(() => undefined);
+  it('keeps polling a pending order that has no methods yet', async () => {
+    vi.useFakeTimers();
+    const calls: string[] = [];
 
-    renderPage(read(), true);
+    global.fetch = ((url: string) => {
+      calls.push(url);
 
-    expect(submit).toHaveBeenCalledTimes(1);
+      return Promise.resolve(new Response(JSON.stringify(read({ methods: [] })), { status: 200 }));
+    }) as never;
+
+    renderPage(read({ methods: [] }));
+
+    expect(screen.queryByRole('button', { name: messages.checkout.method.liqpay })).toBeNull();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6000);
+    });
+
+    expect(calls).toHaveLength(2);
   });
 
-  it('waits for the buyer to click when they came back from LiqPay', () => {
-    const submit = vi
-      .spyOn(HTMLFormElement.prototype, 'submit')
-      .mockImplementation(() => undefined);
+  it('renders no picker for a paid order', () => {
+    renderPage(read({ order: { ...read().order, status: 'paid' }, methods: [] }));
 
-    renderPage(read(), false);
-
-    expect(submit).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: messages.checkout.method.liqpay })).toBeNull();
   });
 
   it('polls while the order is pending and shows it paid once the webhook lands', async () => {
     vi.useFakeTimers();
-    const paid = read({ order: { ...read().order, status: 'paid' }, payment: null });
+    const paid = read({ order: { ...read().order, status: 'paid' }, methods: [] });
     const calls: string[] = [];
 
     global.fetch = ((url: string) => {
@@ -113,10 +106,10 @@ describe('OrderConfirmation', () => {
   });
 
   it('shows a cancelled order with nothing left to pay', () => {
-    renderPage(read({ order: { ...read().order, status: 'cancelled' }, payment: null }));
+    renderPage(read({ order: { ...read().order, status: 'cancelled' }, methods: [] }));
 
     expect(screen.getByText(messages.checkout.cancelled)).toBeDefined();
-    expect(screen.queryByRole('button', { name: messages.checkout.payAgain })).toBeNull();
+    expect(screen.queryByRole('button', { name: messages.checkout.method.liqpay })).toBeNull();
   });
 
   it('shows the checking copy while the poll is in flight', () => {
@@ -148,11 +141,10 @@ describe('OrderConfirmation', () => {
         <OrderConfirmation
           initial={read({
             order: { ...read().order, orderNumber: 'AM-2026-0099', status: 'paid' },
-            payment: null,
+            methods: [],
           })}
           token="a-different-token"
           locale="en"
-          autoPay={false}
         />
       </NextIntlClientProvider>,
     );
