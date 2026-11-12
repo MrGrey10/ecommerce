@@ -3,7 +3,7 @@ import { CartModule } from '../cart/cart.module';
 import { CatalogModule } from '../catalog/catalog.module';
 import { LiqPayWebhookController } from './api/liqpay-webhook.controller';
 import { OrdersController } from './api/orders.controller';
-import { ConfirmPaymentHandler } from './application/commands/confirm-payment.handler';
+import { SettlePaymentHandler } from './application/commands/settle-payment.handler';
 import { PlaceOrderHandler } from './application/commands/place-order.handler';
 import { ReleaseExpiredReservationsJob } from './application/jobs/release-expired-reservations.job';
 import { GetOrderByTokenQuery } from './application/queries/get-order-by-token.query';
@@ -19,7 +19,7 @@ import { OrdersPublicApi } from './public-api';
   controllers: [OrdersController, LiqPayWebhookController],
   providers: [
     PlaceOrderHandler,
-    ConfirmPaymentHandler,
+    SettlePaymentHandler,
     GetOrderByTokenQuery,
     PaymentOffer,
     ReleaseExpiredReservationsJob,
