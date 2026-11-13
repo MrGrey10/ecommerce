@@ -45,21 +45,22 @@ jobs:
       - name: Start MinIO
         run: |
           docker run -d --name minio -p 9000:9000 \
+            -v minio_data:/data \
             -e MINIO_ROOT_USER=artmento \
             -e MINIO_ROOT_PASSWORD=artmento-secret \
-            minio/minio:latest server /data
+            cgr.dev/chainguard/minio:latest server /data
           for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:9000/minio/health/live; then break; fi
             sleep 2
           done
           curl -fsS http://127.0.0.1:9000/minio/health/live
-          mc() {
-            docker run --rm --network host \
-              -e MC_HOST_local=http://artmento:artmento-secret@127.0.0.1:9000 \
-              minio/mc:latest "$@"
-          }
-          mc mb --ignore-existing local/artmento-media
-          mc anonymous set download local/artmento-media
+          aws --endpoint-url http://127.0.0.1:9000 s3api create-bucket --bucket artmento-media
+          aws --endpoint-url http://127.0.0.1:9000 s3api put-bucket-policy --bucket artmento-media \
+            --policy '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::artmento-media/*"]}]}'
+        env:
+          AWS_ACCESS_KEY_ID: artmento
+          AWS_SECRET_ACCESS_KEY: artmento-secret
+          AWS_DEFAULT_REGION: us-east-1
 
       - uses: pnpm/action-setup@v5
 
@@ -128,22 +129,20 @@ jobs:
           NEXT_PUBLIC_CDN_BASE_URL: http://localhost:9000/artmento-media
 
       - name: Report API unit tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && hashFiles('apps/api/reports/unit.xml') != '' }}
         uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a
         with:
           name: API unit tests
           path: apps/api/reports/unit.xml
           reporter: jest-junit
-          fail-on-empty: 'false'
 
       - name: Report API e2e tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && hashFiles('apps/api/reports/e2e.xml') != '' }}
         uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a
         with:
           name: API e2e tests
           path: apps/api/reports/e2e.xml
           reporter: jest-junit
-          fail-on-empty: 'false'
           collapsed: never
 
       - name: Build API
